@@ -46,6 +46,8 @@ dependencies:
   printing: ^5.11.1
   path_provider: ^2.1.5
   open_filex: ^4.7.0
+  syncfusion_flutter_charts: ^32.2.8
+
 
 dev_dependencies:
   flutter_test:

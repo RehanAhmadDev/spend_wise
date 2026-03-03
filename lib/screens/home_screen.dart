@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../providers/transaction_provider.dart';
-import '../providers/theme_provider.dart'; // ⬅️ تھیم پرووائیڈر امپورٹ کیا ہے
+import '../providers/theme_provider.dart';
 import '../widgets/auto_flip_card.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -18,11 +18,46 @@ class _HomeScreenState extends State<HomeScreen> {
     Future.microtask(() => context.read<TransactionProvider>().loadTransactions());
   }
 
+  // ⬅️ ڈیلیٹ کرنے سے پہلے پوچھنے والا فنکشن
+  Future<void> _confirmDelete(BuildContext context, int id, String title) async {
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+
+    return showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        backgroundColor: theme.cardColor,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: Text("Delete Record?", style: TextStyle(fontWeight: FontWeight.bold, color: isDark ? Colors.white : Colors.black87)),
+        content: Text("Are you sure you want to delete '$title'?", style: TextStyle(color: isDark ? Colors.grey[400] : Colors.grey[700])),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text("Cancel", style: TextStyle(color: Colors.grey)),
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Colors.redAccent,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+            ),
+            onPressed: () {
+              context.read<TransactionProvider>().removeTransaction(id);
+              Navigator.pop(context);
+              // ایک چھوٹا سا فیڈ بیک (Snackbar)
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(content: Text("Record deleted successfully"), duration: Duration(seconds: 1)),
+              );
+            },
+            child: const Text("Delete", style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final provider = context.watch<TransactionProvider>();
-
-    // ⬅️ ڈارک موڈ کے حساب سے رنگوں کو ڈائنیمک بنانے کے لیے تھیم ویری ایبلز
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
     final textColor = isDark ? Colors.white : Colors.black87;
@@ -30,7 +65,7 @@ class _HomeScreenState extends State<HomeScreen> {
     final cardBgColor = theme.cardColor;
 
     return Scaffold(
-      backgroundColor: theme.scaffoldBackgroundColor, // ⬅️ ڈائنیمک بیک گراؤنڈ
+      backgroundColor: theme.scaffoldBackgroundColor,
       appBar: AppBar(
         title: Column(
           children: [
@@ -41,7 +76,6 @@ class _HomeScreenState extends State<HomeScreen> {
         backgroundColor: Colors.transparent,
         elevation: 0,
         centerTitle: true,
-        // ⬅️ ڈارک موڈ کو تبدیل کرنے والا بٹن یہاں لگایا گیا ہے
         actions: [
           Consumer<ThemeProvider>(
             builder: (context, themeProvider, child) {
@@ -50,9 +84,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   themeProvider.isDarkMode ? Icons.wb_sunny_rounded : Icons.nightlight_round,
                   color: themeProvider.isDarkMode ? Colors.amber : Colors.black87,
                 ),
-                onPressed: () {
-                  themeProvider.toggleTheme();
-                },
+                onPressed: () => themeProvider.toggleTheme(),
               );
             },
           ),
@@ -70,7 +102,7 @@ class _HomeScreenState extends State<HomeScreen> {
               padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
               child: Container(
                 decoration: BoxDecoration(
-                  color: cardBgColor, // ⬅️ ڈائنیمک کارڈ کلر
+                  color: cardBgColor,
                   borderRadius: BorderRadius.circular(20),
                   boxShadow: [BoxShadow(color: isDark ? Colors.black12 : Colors.grey.withOpacity(0.06), blurRadius: 15, offset: const Offset(0, 5))],
                 ),
@@ -169,7 +201,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       margin: const EdgeInsets.only(bottom: 14),
                       padding: const EdgeInsets.all(16),
                       decoration: BoxDecoration(
-                          color: cardBgColor, // ⬅️ ڈائنیمک کارڈ کلر
+                          color: cardBgColor,
                           borderRadius: BorderRadius.circular(20),
                           boxShadow: [BoxShadow(color: isDark ? Colors.black12 : Colors.grey.withOpacity(0.06), blurRadius: 12, offset: const Offset(0, 5))]
                       ),
@@ -202,7 +234,8 @@ class _HomeScreenState extends State<HomeScreen> {
                               Text("${isIncome ? '+' : '-'} Rs. ${tx.amount}", style: TextStyle(color: isIncome ? Colors.green : Colors.redAccent, fontWeight: FontWeight.bold, fontSize: 15)),
                               const SizedBox(height: 8),
                               GestureDetector(
-                                onTap: () => context.read<TransactionProvider>().removeTransaction(tx.id!),
+                                // ⬅️ یہاں ہم نے کنفرمیشن ڈائیلاگ کال کیا ہے
+                                onTap: () => _confirmDelete(context, tx.id!, tx.title),
                                 child: Container(
                                   padding: const EdgeInsets.all(4),
                                   decoration: BoxDecoration(
