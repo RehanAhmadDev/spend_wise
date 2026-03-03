@@ -1,2 +1,17 @@
 # spend_wise
-  📊 Finance Tracker Pro - Premium Expense Management App A high-performance, visually stunning, and feature-rich expense tracking application built with Flutter. This project is designed to help users seamlessly track their daily income and expenses while delivering an "Ultra-Premium" UI/UX, smooth animations, and a pixel-perfect layout.  This repository contains Part 1 of the application, featuring a robust local database, efficient state management, and a highly polished user interface.  🌟 Key Features ✨ Ultra-Premium UI/UX: Built with Material 3 design principles, featuring soft shadows, modern gradients, and a 100% overflow-free layout.  💳 3D Auto-Flipping Card: A custom-built, animated 3D card displaying real-time current balance, total income, and total expense (includes a tap-to-pause/play interaction).  🎯 Smart Budget Tracker: A dynamic progress bar that tracks the monthly budget limit, automatically turning red when expenses exceed 80%.  🔍 Live Search Bar: Instantly filter and search through transaction history.  📊 Analytics Dashboard: A dedicated analytics screen providing a category-wise breakdown (Food, Transport, Bills, etc.) with animated progress indicators.  💾 Offline Storage: Fully functional local database using sqflite to ensure user data is saved securely on the device.  🔄 State Management: Powered by the Provider package for highly reactive and optimized app performance.  📱 Custom Bottom Navigation: A beautifully crafted bottom navigation bar with a centered floating action button, custom notch, and smooth tab-switching animations.  🛠️ Tech Stack & Architecture Framework: Flutter (Dart)  State Management: Provider (provider: ^6.1.2)  Local Database: SQLite (sqflite: ^2.3.0, path: ^1.9.0)  Date Formatting: intl: ^0.19.0  Architecture: Clean Folder Structure (Models, Providers, Screens, Database, Widgets)
+
+A new Flutter project.
+
+## Getting Started
+
+This project is a starting point for a Flutter application.
+
+A few resources to get you started if this is your first Flutter project:
+
+- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
+- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
+- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
+
+For help getting started with Flutter development, view the
+[online documentation](https://docs.flutter.dev/), which offers tutorials,
+samples, guidance on mobile development, and a full API reference.
