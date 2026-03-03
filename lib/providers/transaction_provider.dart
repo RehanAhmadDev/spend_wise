@@ -5,7 +5,7 @@ import '../database/db_helper.dart';
 class TransactionProvider extends ChangeNotifier {
   List<AppTransaction> _transactions = [];
   final DBHelper _dbHelper = DBHelper();
-  
+  // provider ko comments kiya hai
   String _searchQuery = '';
 
   List<AppTransaction> get transactions {
