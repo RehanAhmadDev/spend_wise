@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../providers/transaction_provider.dart';
-import '../services/pdf_service.dart'; // ⬅️ پی ڈی ایف سروس کا امپورٹ
+import '../providers/theme_provider.dart'; // ⬅️ تھیم پرووائیڈر امپورٹ کیا ہے
+import '../services/pdf_service.dart';
 
 class AnalyticsScreen extends StatelessWidget {
   const AnalyticsScreen({super.key});
@@ -32,19 +33,23 @@ class AnalyticsScreen extends StatelessWidget {
     final categoryData = provider.expenseByCategory;
     final totalExpense = provider.totalExpense;
 
+    // ⬅️ تھیم ڈیٹا اور ڈائنیمک رنگ
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+    final textColor = isDark ? Colors.white : Colors.black87;
+    final cardColor = theme.cardColor;
+
     return Scaffold(
-      backgroundColor: Colors.grey[50],
+      backgroundColor: theme.scaffoldBackgroundColor, // ⬅️ ڈائنیمک بیک گراؤنڈ
       appBar: AppBar(
-        title: const Text('Analytics', style: TextStyle(fontWeight: FontWeight.w800, color: Colors.black87)),
+        title: Text('Analytics', style: TextStyle(fontWeight: FontWeight.w800, color: textColor)),
         backgroundColor: Colors.transparent,
         elevation: 0,
         centerTitle: true,
-        // ⬅️ نیا ایکشن بٹن شامل کیا گیا ہے
         actions: [
           IconButton(
             icon: const Icon(Icons.picture_as_pdf_rounded, color: Colors.redAccent, size: 28),
             onPressed: () {
-              // پی ڈی ایف بنانے کا فنکشن کال ہو رہا ہے
               PdfService.generateAndPrintPdf(provider.transactions);
             },
           ),
@@ -58,11 +63,15 @@ class AnalyticsScreen extends StatelessWidget {
           children: [
             Container(
               padding: const EdgeInsets.all(24),
-              decoration: BoxDecoration(color: Colors.white, shape: BoxShape.circle, boxShadow: [BoxShadow(color: Colors.grey.withOpacity(0.1), blurRadius: 20)]),
-              child: Icon(Icons.pie_chart_outline_rounded, size: 80, color: Colors.grey.shade300),
+              decoration: BoxDecoration(
+                  color: cardColor, // ⬅️ ڈائنیمک کارڈ کلر
+                  shape: BoxShape.circle,
+                  boxShadow: [BoxShadow(color: isDark ? Colors.black26 : Colors.grey.withOpacity(0.1), blurRadius: 20)]
+              ),
+              child: Icon(Icons.pie_chart_outline_rounded, size: 80, color: isDark ? Colors.grey[700] : Colors.grey.shade300),
             ),
             const SizedBox(height: 20),
-            Text("No expenses yet!", style: TextStyle(color: Colors.grey.shade800, fontSize: 20, fontWeight: FontWeight.bold)),
+            Text("No expenses yet!", style: TextStyle(color: textColor, fontSize: 20, fontWeight: FontWeight.bold)),
             const SizedBox(height: 8),
             Text("Add your expenses to see detailed analytics.", style: TextStyle(color: Colors.grey.shade500, fontSize: 14)),
           ],
@@ -72,10 +81,11 @@ class AnalyticsScreen extends StatelessWidget {
         padding: const EdgeInsets.all(20),
         physics: const BouncingScrollPhysics(),
         children: [
+          // ٹوٹل خرچ والا بڑا کارڈ
           Container(
             padding: const EdgeInsets.all(24),
             decoration: BoxDecoration(
-              color: const Color(0xFF3B4371),
+              color: const Color(0xFF3B4371), // یہ نیلا ہی رہے گا کیونکہ یہ برانڈنگ کلر ہے
               borderRadius: BorderRadius.circular(20),
               boxShadow: [BoxShadow(color: const Color(0xFF3B4371).withOpacity(0.3), blurRadius: 15, offset: const Offset(0, 8))],
             ),
@@ -89,7 +99,7 @@ class AnalyticsScreen extends StatelessWidget {
           ),
 
           const SizedBox(height: 30),
-          const Text("Expense Breakdown", style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: Colors.black87)),
+          Text("Expense Breakdown", style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: textColor)),
           const SizedBox(height: 16),
 
           ...categoryData.entries.map((entry) {
@@ -101,9 +111,9 @@ class AnalyticsScreen extends StatelessWidget {
               margin: const EdgeInsets.only(bottom: 16),
               padding: const EdgeInsets.all(20),
               decoration: BoxDecoration(
-                  color: Colors.white,
+                  color: cardColor, // ⬅️ ڈائنیمک کارڈ کلر
                   borderRadius: BorderRadius.circular(20),
-                  boxShadow: [BoxShadow(color: Colors.grey.withOpacity(0.06), blurRadius: 15, offset: const Offset(0, 5))]
+                  boxShadow: [BoxShadow(color: isDark ? Colors.black26 : Colors.grey.withOpacity(0.06), blurRadius: 15, offset: const Offset(0, 5))]
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -120,13 +130,13 @@ class AnalyticsScreen extends StatelessWidget {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(entry.key, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: Colors.black87)),
+                            Text(entry.key, style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: textColor)),
                             const SizedBox(height: 4),
                             Text("${(percentage * 100).toStringAsFixed(1)}% of total", style: TextStyle(fontSize: 13, color: Colors.grey.shade500, fontWeight: FontWeight.w500)),
                           ],
                         ),
                       ),
-                      Text("Rs. ${entry.value.toStringAsFixed(0)}", style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: Colors.black87)),
+                      Text("Rs. ${entry.value.toStringAsFixed(0)}", style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: textColor)),
                     ],
                   ),
                   const SizedBox(height: 20),
@@ -139,7 +149,7 @@ class AnalyticsScreen extends StatelessWidget {
                           borderRadius: BorderRadius.circular(10),
                           child: LinearProgressIndicator(
                             value: value,
-                            backgroundColor: Colors.grey.shade100,
+                            backgroundColor: isDark ? Colors.grey[800] : Colors.grey.shade100,
                             color: catColor,
                             minHeight: 8,
                           ),
