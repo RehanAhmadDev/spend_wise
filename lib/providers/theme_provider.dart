@@ -1,17 +1,28 @@
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 class ThemeProvider extends ChangeNotifier {
-  // شروع میں ایپ لائٹ موڈ (Light Mode) میں ہوگی
   bool _isDarkMode = false;
 
-  // یہ فنکشن چیک کرے گا کہ اس وقت کون سا موڈ ایکٹو (Active) ہے
   bool get isDarkMode => _isDarkMode;
 
+  // ⬅️ یہ رہا وہ گیٹر جو آپ کی main.dart مانگ رہی ہے!
   ThemeMode get themeMode => _isDarkMode ? ThemeMode.dark : ThemeMode.light;
 
-  // یہ فنکشن بٹن دبانے پر موڈ کو تبدیل (Toggle) کرے گا
-  void toggleTheme() {
+  ThemeProvider() {
+    _loadTheme();
+  }
+
+  Future<void> _loadTheme() async {
+    final prefs = await SharedPreferences.getInstance();
+    _isDarkMode = prefs.getBool('is_dark_mode') ?? false;
+    notifyListeners();
+  }
+
+  Future<void> toggleTheme() async {
     _isDarkMode = !_isDarkMode;
-    notifyListeners(); // یہ پوری ایپ کی سکرینز کو اپ ڈیٹ کر دے گا
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool('is_dark_mode', _isDarkMode);
+    notifyListeners();
   }
 }

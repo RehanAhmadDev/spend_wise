@@ -18,7 +18,114 @@ class _HomeScreenState extends State<HomeScreen> {
     Future.microtask(() => context.read<TransactionProvider>().loadTransactions());
   }
 
-  // ⬅️ ڈیلیٹ کرنے سے پہلے پوچھنے والا فنکشن
+  // ---------------------------------------------------------
+  // ⬅️ نیا، خوبصورت اور ماڈرن بجٹ ڈائیلاگ
+  // ---------------------------------------------------------
+  Future<void> _showEditBudgetDialog(BuildContext context, double currentBudget) async {
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+    final TextEditingController budgetController = TextEditingController(text: currentBudget.toStringAsFixed(0));
+
+    return showDialog(
+      context: context,
+      builder: (context) => Dialog(
+        backgroundColor: Colors.transparent, // ٹرانسپیرنٹ تاکہ ہم اپنا کسٹم ڈیزائن بنا سکیں
+        child: Container(
+          padding: const EdgeInsets.all(24),
+          decoration: BoxDecoration(
+              color: theme.cardColor,
+              borderRadius: BorderRadius.circular(25),
+              boxShadow: [
+                BoxShadow(
+                  color: isDark ? Colors.black54 : Colors.grey.withOpacity(0.2),
+                  blurRadius: 20,
+                  spreadRadius: 5,
+                )
+              ]
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min, // جتنا کنٹینٹ ہو، اتنی ہی جگہ لے
+            children: [
+              // ⬅️ ٹاپ پر ایک خوبصورت آئیکن
+              Container(
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: const Color(0xFF3B4371).withOpacity(0.1),
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(Icons.account_balance_wallet_rounded, color: Color(0xFF3B4371), size: 36),
+              ),
+              const SizedBox(height: 20),
+
+              Text("Set Monthly Budget", style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: isDark ? Colors.white : Colors.black87)),
+              const SizedBox(height: 8),
+              Text("How much do you plan to spend this month?", textAlign: TextAlign.center, style: TextStyle(color: isDark ? Colors.grey[400] : Colors.grey[600], fontSize: 14)),
+
+              const SizedBox(height: 25),
+
+              // ⬅️ پریمیم لک والا ان پٹ فیلڈ
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                decoration: BoxDecoration(
+                  color: isDark ? Colors.grey[800] : Colors.grey.shade100,
+                  borderRadius: BorderRadius.circular(15),
+                  border: Border.all(color: isDark ? Colors.transparent : Colors.grey.shade300),
+                ),
+                child: TextField(
+                  controller: budgetController,
+                  keyboardType: TextInputType.number,
+                  style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: isDark ? Colors.white : Colors.black87),
+                  textAlign: TextAlign.center,
+                  decoration: InputDecoration(
+                    prefixText: "Rs. ",
+                    prefixStyle: TextStyle(fontSize: 20, color: const Color(0xFF3B4371).withOpacity(0.8), fontWeight: FontWeight.bold),
+                    border: InputBorder.none,
+                  ),
+                ),
+              ),
+
+              const SizedBox(height: 30),
+
+              // ⬅️ کینسل اور سیو کے ماڈرن بٹنز
+              Row(
+                children: [
+                  Expanded(
+                    child: TextButton(
+                      onPressed: () => Navigator.pop(context),
+                      style: TextButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: 16)),
+                      child: Text("Cancel", style: TextStyle(color: isDark ? Colors.grey[400] : Colors.grey[600], fontSize: 16, fontWeight: FontWeight.bold)),
+                    ),
+                  ),
+                  const SizedBox(width: 16),
+                  Expanded(
+                    child: ElevatedButton(
+                      onPressed: () {
+                        final newBudget = double.tryParse(budgetController.text);
+                        if (newBudget != null && newBudget > 0) {
+                          context.read<TransactionProvider>().updateBudget(newBudget);
+                        }
+                        Navigator.pop(context);
+                      },
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: const Color(0xFF3B4371),
+                        padding: const EdgeInsets.symmetric(vertical: 16),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
+                        elevation: 5,
+                        shadowColor: const Color(0xFF3B4371).withOpacity(0.4),
+                      ),
+                      child: const Text("Save", style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold)),
+                    ),
+                  ),
+                ],
+              )
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  // ڈیلیٹ کرنے سے پہلے پوچھنے والا فنکشن
   Future<void> _confirmDelete(BuildContext context, int id, String title) async {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
@@ -43,7 +150,6 @@ class _HomeScreenState extends State<HomeScreen> {
             onPressed: () {
               context.read<TransactionProvider>().removeTransaction(id);
               Navigator.pop(context);
-              // ایک چھوٹا سا فیڈ بیک (Snackbar)
               ScaffoldMessenger.of(context).showSnackBar(
                 const SnackBar(content: Text("Record deleted successfully"), duration: Duration(seconds: 1)),
               );
@@ -63,6 +169,13 @@ class _HomeScreenState extends State<HomeScreen> {
     final textColor = isDark ? Colors.white : Colors.black87;
     final subtitleColor = isDark ? Colors.grey[400] : Colors.grey[600];
     final cardBgColor = theme.cardColor;
+
+    // ⬅️ اصل فیصد (Actual Percentage) نکالنے کا لاجک تاکہ اگر 100% سے اوپر جائے تو صحیح نمبر نظر آئے
+    final double actualPercentage = provider.monthlyBudget > 0
+        ? (provider.totalExpense / provider.monthlyBudget) * 100
+        : 0.0;
+
+    final bool isOverBudget = actualPercentage > 100;
 
     return Scaffold(
       backgroundColor: theme.scaffoldBackgroundColor,
@@ -128,9 +241,23 @@ class _HomeScreenState extends State<HomeScreen> {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Text("Monthly Budget", style: TextStyle(fontWeight: FontWeight.bold, color: textColor, fontSize: 15)),
-                      Text("${(provider.budgetUsedPercentage * 100).toStringAsFixed(1)}% Used",
-                          style: TextStyle(color: provider.budgetUsedPercentage > 0.8 ? Colors.redAccent : const Color(0xFF00B4D8), fontWeight: FontWeight.bold)
+                      Row(
+                        children: [
+                          Text("Monthly Budget", style: TextStyle(fontWeight: FontWeight.bold, color: textColor, fontSize: 15)),
+                          const SizedBox(width: 8),
+                          GestureDetector(
+                            onTap: () => _showEditBudgetDialog(context, provider.monthlyBudget),
+                            child: Icon(Icons.edit_rounded, size: 18, color: Colors.grey.shade500),
+                          ),
+                        ],
+                      ),
+                      // ⬅️ اب یہاں اصل فیصد نظر آئے گی (جیسے 300%)
+                      Text(
+                          isOverBudget ? "Over Budget! (${actualPercentage.toStringAsFixed(0)}%)" : "${actualPercentage.toStringAsFixed(1)}% Used",
+                          style: TextStyle(
+                              color: provider.budgetUsedPercentage > 0.8 ? Colors.redAccent : const Color(0xFF00B4D8),
+                              fontWeight: FontWeight.bold
+                          )
                       ),
                     ],
                   ),
@@ -234,7 +361,6 @@ class _HomeScreenState extends State<HomeScreen> {
                               Text("${isIncome ? '+' : '-'} Rs. ${tx.amount}", style: TextStyle(color: isIncome ? Colors.green : Colors.redAccent, fontWeight: FontWeight.bold, fontSize: 15)),
                               const SizedBox(height: 8),
                               GestureDetector(
-                                // ⬅️ یہاں ہم نے کنفرمیشن ڈائیلاگ کال کیا ہے
                                 onTap: () => _confirmDelete(context, tx.id!, tx.title),
                                 child: Container(
                                   padding: const EdgeInsets.all(4),
