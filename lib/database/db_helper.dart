@@ -21,9 +21,23 @@ class DBHelper {
   }
 
   Future<int> insertTransaction(AppTransaction tx) async => await (await database).insert('transactions', tx.toMap());
+
   Future<List<AppTransaction>> getTransactions() async {
     final List<Map<String, dynamic>> maps = await (await database).query('transactions', orderBy: 'id DESC');
     return List.generate(maps.length, (i) => AppTransaction.fromMap(maps[i]));
   }
+
   Future<int> deleteTransaction(int id) async => await (await database).delete('transactions', where: 'id = ?', whereArgs: [id]);
+
+  // ------------------------------------------------------------------
+  // ⬅️ نیا فیچر: ڈیٹا بیس میں پرانے ریکارڈ کو اپ ڈیٹ (Edit) کرنے والا فنکشن
+  // ------------------------------------------------------------------
+  Future<int> updateTransaction(AppTransaction tx) async {
+    return await (await database).update(
+        'transactions',
+        tx.toMap(),
+        where: 'id = ?',
+        whereArgs: [tx.id] // ⬅️ یہ آئی ڈی کے ذریعے پرانا ریکارڈ ڈھونڈے گا
+    );
+  }
 }

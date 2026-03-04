@@ -3,10 +3,13 @@ import 'package:provider/provider.dart';
 import 'package:intl/intl.dart';
 import '../models/transaction.dart';
 import '../providers/transaction_provider.dart';
-import '../providers/theme_provider.dart'; // ⬅️ تھیم پرووائیڈر امپورٹ کیا ہے
 
 class AddTransactionScreen extends StatefulWidget {
-  const AddTransactionScreen({super.key});
+  // ⬅️ نیا فیچر: یہ اسکرین اب ایک پرانا ٹرانزیکشن بھی لے سکتی ہے (ایڈٹ کرنے کے لیے)
+  final AppTransaction? transaction;
+
+  const AddTransactionScreen({super.key, this.transaction});
+
   @override
   State<AddTransactionScreen> createState() => _AddTransactionScreenState();
 }
@@ -19,30 +22,50 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
   final List<String> _expenseCats = ['Food', 'Transport', 'Bills', 'Shopping', 'Other'];
   final List<String> _incomeCats = ['Salary', 'Business', 'Freelance', 'Gift', 'Other'];
 
+  // ⬅️ جب اسکرین کھلے گی تو یہ فنکشن چیک کرے گا کہ ڈیٹا نیا ہے یا پرانا
+  @override
+  void initState() {
+    super.initState();
+    if (widget.transaction != null) {
+      // اگر پرانا ڈیٹا ہے تو فیلڈز میں پہلے سے بھر دیں
+      _titleController.text = widget.transaction!.title;
+      _amountController.text = widget.transaction!.amount.toStringAsFixed(0);
+      _selectedType = widget.transaction!.type;
+      _selectedCategory = widget.transaction!.category;
+    }
+  }
+
   void _saveData() {
     if (_titleController.text.isEmpty || _amountController.text.isEmpty) return;
-    context.read<TransactionProvider>().addTransaction(
-        AppTransaction(
-            title: _titleController.text,
-            amount: double.parse(_amountController.text),
-            date: DateFormat('MMM dd, yyyy').format(DateTime.now()),
-            category: _selectedCategory,
-            type: _selectedType
-        )
+
+    // نیا یا اپڈیٹڈ ماڈل تیار کریں
+    final tx = AppTransaction(
+        id: widget.transaction?.id, // ⬅️ اگر ایڈٹ کر رہے ہیں تو پرانی آئی ڈی (ID) ہی رکھیں گے
+        title: _titleController.text,
+        amount: double.parse(_amountController.text),
+        date: widget.transaction?.date ?? DateFormat('MMM dd, yyyy').format(DateTime.now()), // پرانی تاریخ یا آج کی تاریخ
+        category: _selectedCategory,
+        type: _selectedType
     );
+
+    // ⬅️ اگر پرانا ڈیٹا نہیں ہے تو نیا شامل کریں، ورنہ پرانے کو اپڈیٹ کریں
+    if (widget.transaction == null) {
+      context.read<TransactionProvider>().addTransaction(tx);
+    } else {
+      context.read<TransactionProvider>().updateTransaction(tx);
+    }
+
     Navigator.pop(context);
   }
 
   @override
   Widget build(BuildContext context) {
-    // ⬅️ تھیم ڈیٹا حاصل کریں
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
 
     List<String> currentCats = _selectedType == 'Income' ? _incomeCats : _expenseCats;
     if (!currentCats.contains(_selectedCategory)) _selectedCategory = currentCats.first;
 
-    // ⬅️ ڈارک موڈ کے حساب سے رنگ سیٹ کریں
     Color primaryColor = _selectedType == 'Income' ? Colors.green : Colors.redAccent;
     Color lightBgColor = isDark
         ? (_selectedType == 'Income' ? Colors.green.withOpacity(0.15) : Colors.red.withOpacity(0.15))
@@ -51,11 +74,15 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
     Color fieldFillColor = isDark ? Colors.grey.shade900 : Colors.grey.shade100;
     Color textColor = isDark ? Colors.white : Colors.black87;
 
+    // ⬅️ ہیڈنگ کا فیصلہ کریں (نیا یا ایڈٹ)
+    final String screenTitle = widget.transaction == null ? "New Transaction" : "Edit Transaction";
+    final String buttonText = widget.transaction == null ? "Save Record" : "Update Record";
+
     return Scaffold(
-      backgroundColor: theme.scaffoldBackgroundColor, // ⬅️ ڈائنیمک بیک گراؤنڈ
+      backgroundColor: theme.scaffoldBackgroundColor,
       appBar: AppBar(
-        title: Text("New Transaction", style: TextStyle(color: textColor, fontWeight: FontWeight.bold)),
-        backgroundColor: Colors.transparent, // ⬅️ ٹرانسپیرنٹ تاکہ تھیم کا رنگ نظر آئے
+        title: Text(screenTitle, style: TextStyle(color: textColor, fontWeight: FontWeight.bold)),
+        backgroundColor: Colors.transparent,
         elevation: 0,
         centerTitle: true,
         iconTheme: IconThemeData(color: textColor),
@@ -93,7 +120,6 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  // Income/Expense Switch
                   Container(
                     padding: const EdgeInsets.all(4),
                     decoration: BoxDecoration(color: fieldFillColor, borderRadius: BorderRadius.circular(16)),
@@ -135,7 +161,6 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
                   Text("Transaction Details", style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: Colors.grey.shade500)),
                   const SizedBox(height: 12),
 
-                  // Title Input
                   TextField(
                       controller: _titleController,
                       style: TextStyle(color: textColor),
@@ -152,7 +177,6 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
 
                   const SizedBox(height: 20),
 
-                  // Category Dropdown
                   DropdownButtonFormField(
                       value: _selectedCategory,
                       dropdownColor: isDark ? Colors.grey.shade900 : Colors.white,
@@ -173,7 +197,6 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
 
                   const SizedBox(height: 40),
 
-                  // Save Button
                   ElevatedButton(
                       style: ElevatedButton.styleFrom(
                           backgroundColor: const Color(0xFF3B4371),
@@ -183,7 +206,8 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16))
                       ),
                       onPressed: _saveData,
-                      child: const Text('Save Record', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.white, letterSpacing: 1))
+                      // ⬅️ بٹن کا ٹیکسٹ بھی تبدیل ہو گا
+                      child: Text(buttonText, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.white, letterSpacing: 1))
                   )
                 ],
               ),

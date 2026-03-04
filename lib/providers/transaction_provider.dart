@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:shared_preferences/shared_preferences.dart'; // ⬅️ نیا پیکج شامل کیا گیا
+import 'package:shared_preferences/shared_preferences.dart';
 import '../models/transaction.dart';
 import '../database/db_helper.dart';
 
@@ -8,11 +8,10 @@ class TransactionProvider extends ChangeNotifier {
   final DBHelper _dbHelper = DBHelper();
   String _searchQuery = '';
 
-  // ⬅️ بجٹ کو فکس (final) سے ہٹا کر ڈائنیمک بنا دیا گیا ہے
   double _monthlyBudget = 50000.0;
 
   TransactionProvider() {
-    _loadBudget(); // ⬅️ ایپ کھلتے ہی میموری سے بجٹ لوڈ ہو جائے گا
+    _loadBudget();
   }
 
   List<AppTransaction> get transactions {
@@ -25,14 +24,12 @@ class TransactionProvider extends ChangeNotifier {
     notifyListeners();
   }
 
-  // ⬅️ بجٹ حاصل کرنے کے لیے گیٹر (Getter)
   double get monthlyBudget => _monthlyBudget;
 
   double get totalIncome => _transactions.where((tx) => tx.type == 'Income').fold(0.0, (sum, item) => sum + item.amount);
   double get totalExpense => _transactions.where((tx) => tx.type == 'Expense').fold(0.0, (sum, item) => sum + item.amount);
   double get currentBalance => totalIncome - totalExpense;
 
-  // ⬅️ زیرو سے تقسیم (Divide by Zero) والے کریش سے بچنے کے لیے محفوظ لاجک
   double get budgetUsedPercentage => _monthlyBudget > 0 ? (totalExpense / _monthlyBudget).clamp(0.0, 1.0) : 0.0;
 
   Map<String, double> get expenseByCategory {
@@ -58,23 +55,28 @@ class TransactionProvider extends ChangeNotifier {
     await loadTransactions();
   }
 
+  // ------------------------------------------------------------------
+  // ⬅️ نیا فیچر: ڈیٹا بیس میں پرانے ریکارڈ کو اپ ڈیٹ کرنے والا فنکشن
+  // ------------------------------------------------------------------
+  Future<void> updateTransaction(AppTransaction tx) async {
+    await _dbHelper.updateTransaction(tx);
+    await loadTransactions(); // اپ ڈیٹ کے بعد لسٹ کو فوراً ریفریش کر دے گا
+  }
+
   // --------------------------------------------------------
-  // ⬅️ بجٹ کی یادداشت (SharedPreferences) کا مکمل لاجک
+  // بجٹ کی یادداشت (SharedPreferences) کا مکمل لاجک
   // --------------------------------------------------------
 
-  // 1. بجٹ کو میموری سے پڑھنے والا فنکشن
   Future<void> _loadBudget() async {
     final prefs = await SharedPreferences.getInstance();
-    // اگر یوزر نے پہلے سے کوئی بجٹ سیٹ کیا ہے تو وہ لے گا، ورنہ ڈیفالٹ 50000 رکھے گا
     _monthlyBudget = prefs.getDouble('monthly_budget') ?? 50000.0;
     notifyListeners();
   }
 
-  // 2. نیا بجٹ سیو کرنے والا فنکشن (یہ ہم ہوم سکرین سے کال کریں گے)
   Future<void> updateBudget(double newBudget) async {
     _monthlyBudget = newBudget;
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setDouble('monthly_budget', newBudget); // ⬅️ بجٹ ہمیشہ کے لیے محفوظ ہو گیا
-    notifyListeners(); // ⬅️ پوری ایپ کو اپ ڈیٹ کر دے گا
+    await prefs.setDouble('monthly_budget', newBudget);
+    notifyListeners();
   }
 }

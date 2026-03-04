@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import '../providers/transaction_provider.dart';
 import '../providers/theme_provider.dart';
 import '../widgets/auto_flip_card.dart';
+import 'add_transaction_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -18,9 +19,7 @@ class _HomeScreenState extends State<HomeScreen> {
     Future.microtask(() => context.read<TransactionProvider>().loadTransactions());
   }
 
-  // ---------------------------------------------------------
-  // ⬅️ نیا، خوبصورت اور ماڈرن بجٹ ڈائیلاگ
-  // ---------------------------------------------------------
+  // نیا، خوبصورت اور ماڈرن بجٹ ڈائیلاگ
   Future<void> _showEditBudgetDialog(BuildContext context, double currentBudget) async {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
@@ -29,7 +28,7 @@ class _HomeScreenState extends State<HomeScreen> {
     return showDialog(
       context: context,
       builder: (context) => Dialog(
-        backgroundColor: Colors.transparent, // ٹرانسپیرنٹ تاکہ ہم اپنا کسٹم ڈیزائن بنا سکیں
+        backgroundColor: Colors.transparent,
         child: Container(
           padding: const EdgeInsets.all(24),
           decoration: BoxDecoration(
@@ -44,9 +43,8 @@ class _HomeScreenState extends State<HomeScreen> {
               ]
           ),
           child: Column(
-            mainAxisSize: MainAxisSize.min, // جتنا کنٹینٹ ہو، اتنی ہی جگہ لے
+            mainAxisSize: MainAxisSize.min,
             children: [
-              // ⬅️ ٹاپ پر ایک خوبصورت آئیکن
               Container(
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
@@ -63,7 +61,6 @@ class _HomeScreenState extends State<HomeScreen> {
 
               const SizedBox(height: 25),
 
-              // ⬅️ پریمیم لک والا ان پٹ فیلڈ
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                 decoration: BoxDecoration(
@@ -86,7 +83,6 @@ class _HomeScreenState extends State<HomeScreen> {
 
               const SizedBox(height: 30),
 
-              // ⬅️ کینسل اور سیو کے ماڈرن بٹنز
               Row(
                 children: [
                   Expanded(
@@ -170,7 +166,6 @@ class _HomeScreenState extends State<HomeScreen> {
     final subtitleColor = isDark ? Colors.grey[400] : Colors.grey[600];
     final cardBgColor = theme.cardColor;
 
-    // ⬅️ اصل فیصد (Actual Percentage) نکالنے کا لاجک تاکہ اگر 100% سے اوپر جائے تو صحیح نمبر نظر آئے
     final double actualPercentage = provider.monthlyBudget > 0
         ? (provider.totalExpense / provider.monthlyBudget) * 100
         : 0.0;
@@ -251,7 +246,6 @@ class _HomeScreenState extends State<HomeScreen> {
                           ),
                         ],
                       ),
-                      // ⬅️ اب یہاں اصل فیصد نظر آئے گی (جیسے 300%)
                       Text(
                           isOverBudget ? "Over Budget! (${actualPercentage.toStringAsFixed(0)}%)" : "${actualPercentage.toStringAsFixed(1)}% Used",
                           style: TextStyle(
@@ -261,6 +255,17 @@ class _HomeScreenState extends State<HomeScreen> {
                       ),
                     ],
                   ),
+                  const SizedBox(height: 6),
+
+                  // ⬅️ یہ رہا وہ نیا فیچر جس سے آپ کو لائیو اپڈیٹس نظر آئیں گی
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text("Spent: Rs. ${provider.totalExpense.toStringAsFixed(0)}", style: TextStyle(fontSize: 12, color: subtitleColor, fontWeight: FontWeight.w600)),
+                      Text("Limit: Rs. ${provider.monthlyBudget.toStringAsFixed(0)}", style: TextStyle(fontSize: 12, color: subtitleColor, fontWeight: FontWeight.w600)),
+                    ],
+                  ),
+
                   const SizedBox(height: 10),
                   TweenAnimationBuilder<double>(
                       tween: Tween<double>(begin: 0, end: provider.budgetUsedPercentage),
@@ -360,16 +365,40 @@ class _HomeScreenState extends State<HomeScreen> {
                             children: [
                               Text("${isIncome ? '+' : '-'} Rs. ${tx.amount}", style: TextStyle(color: isIncome ? Colors.green : Colors.redAccent, fontWeight: FontWeight.bold, fontSize: 15)),
                               const SizedBox(height: 8),
-                              GestureDetector(
-                                onTap: () => _confirmDelete(context, tx.id!, tx.title),
-                                child: Container(
-                                  padding: const EdgeInsets.all(4),
-                                  decoration: BoxDecoration(
-                                      color: isDark ? Colors.grey[800] : Colors.grey.shade100,
-                                      borderRadius: BorderRadius.circular(8)
+                              Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  GestureDetector(
+                                    onTap: () {
+                                      Navigator.push(
+                                        context,
+                                        MaterialPageRoute(
+                                          builder: (context) => AddTransactionScreen(transaction: tx),
+                                        ),
+                                      );
+                                    },
+                                    child: Container(
+                                      padding: const EdgeInsets.all(4),
+                                      decoration: BoxDecoration(
+                                          color: isDark ? Colors.grey[800] : Colors.grey.shade100,
+                                          borderRadius: BorderRadius.circular(8)
+                                      ),
+                                      child: Icon(Icons.edit_rounded, size: 18, color: subtitleColor),
+                                    ),
                                   ),
-                                  child: Icon(Icons.delete_outline_rounded, size: 18, color: subtitleColor),
-                                ),
+                                  const SizedBox(width: 8),
+                                  GestureDetector(
+                                    onTap: () => _confirmDelete(context, tx.id!, tx.title),
+                                    child: Container(
+                                      padding: const EdgeInsets.all(4),
+                                      decoration: BoxDecoration(
+                                          color: isDark ? Colors.grey[800] : Colors.grey.shade100,
+                                          borderRadius: BorderRadius.circular(8)
+                                      ),
+                                      child: Icon(Icons.delete_outline_rounded, size: 18, color: Colors.redAccent.withOpacity(0.8)),
+                                    ),
+                                  ),
+                                ],
                               )
                             ],
                           ),
