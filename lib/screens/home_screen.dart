@@ -4,6 +4,7 @@ import '../providers/transaction_provider.dart';
 import '../providers/theme_provider.dart';
 import '../widgets/auto_flip_card.dart';
 import 'add_transaction_screen.dart';
+import 'manage_categories_screen.dart'; // ⬅️ نئی سکرین کو امپورٹ کر لیا
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -185,6 +186,16 @@ class _HomeScreenState extends State<HomeScreen> {
         elevation: 0,
         centerTitle: true,
         actions: [
+          // ⬅️ نیا فیچر: کیٹیگریز مینج کرنے والے سکرین کا بٹن
+          IconButton(
+            icon: Icon(Icons.category_rounded, color: isDark ? Colors.white : Colors.black87),
+            onPressed: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(builder: (context) => const ManageCategoriesScreen()),
+              );
+            },
+          ),
           Consumer<ThemeProvider>(
             builder: (context, themeProvider, child) {
               return IconButton(
@@ -257,7 +268,6 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                   const SizedBox(height: 6),
 
-                  // ⬅️ یہ رہا وہ نیا فیچر جس سے آپ کو لائیو اپڈیٹس نظر آئیں گی
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [

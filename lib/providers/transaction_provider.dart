@@ -5,6 +5,10 @@ import '../database/db_helper.dart';
 
 class TransactionProvider extends ChangeNotifier {
   List<AppTransaction> _transactions = [];
+
+  // ⬅️ نیا فیچر: کیٹیگریز کو اسٹور کرنے کے لیے لسٹ
+  List<Map<String, dynamic>> _categories = [];
+
   final DBHelper _dbHelper = DBHelper();
   String _searchQuery = '';
 
@@ -12,7 +16,12 @@ class TransactionProvider extends ChangeNotifier {
 
   TransactionProvider() {
     _loadBudget();
+    loadCategories(); // ⬅️ ایپ کھلتے ہی کیٹیگریز بھی لوڈ ہوں گی
   }
+
+  // ==================================================================
+  // TRANSACTIONS LOGIC
+  // ==================================================================
 
   List<AppTransaction> get transactions {
     if (_searchQuery.isEmpty) return _transactions;
@@ -55,17 +64,39 @@ class TransactionProvider extends ChangeNotifier {
     await loadTransactions();
   }
 
-  // ------------------------------------------------------------------
-  // ⬅️ نیا فیچر: ڈیٹا بیس میں پرانے ریکارڈ کو اپ ڈیٹ کرنے والا فنکشن
-  // ------------------------------------------------------------------
   Future<void> updateTransaction(AppTransaction tx) async {
     await _dbHelper.updateTransaction(tx);
-    await loadTransactions(); // اپ ڈیٹ کے بعد لسٹ کو فوراً ریفریش کر دے گا
+    await loadTransactions();
   }
 
-  // --------------------------------------------------------
-  // بجٹ کی یادداشت (SharedPreferences) کا مکمل لاجک
-  // --------------------------------------------------------
+  // ==================================================================
+  // ⬅️ نیا فیچر: CUSTOM CATEGORIES LOGIC
+  // ==================================================================
+
+  // کیٹیگریز لسٹ حاصل کرنے کے لیے گیٹر (Getter)
+  List<Map<String, dynamic>> get categories => _categories;
+
+  // ڈیٹا بیس سے کیٹیگریز لوڈ کرنا
+  Future<void> loadCategories() async {
+    _categories = await _dbHelper.getCategories();
+    notifyListeners();
+  }
+
+  // نئی کیٹیگری شامل کرنا
+  Future<void> addCategory(Map<String, dynamic> category) async {
+    await _dbHelper.insertCategory(category);
+    await loadCategories(); // نیا ڈیٹا ڈال کر لسٹ ریفریش کرے گا
+  }
+
+  // کیٹیگری ڈیلیٹ کرنا
+  Future<void> removeCategory(int id) async {
+    await _dbHelper.deleteCategory(id);
+    await loadCategories();
+  }
+
+  // ==================================================================
+  // BUDGET LOGIC
+  // ==================================================================
 
   Future<void> _loadBudget() async {
     final prefs = await SharedPreferences.getInstance();
