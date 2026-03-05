@@ -1,19 +1,33 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart'; // ⬅️ ایپ بند کرنے کے لیے ضروری ہے
 import 'package:provider/provider.dart';
 import 'providers/transaction_provider.dart';
-import 'providers/theme_provider.dart'; // ⬅️ نیا تھیم پرووائیڈر امپورٹ کیا ہے
+import 'providers/theme_provider.dart';
 import 'screens/main_screen.dart';
+import 'services/auth_service.dart'; // ⬅️ ابھی جو سروس بنائی اسے امپورٹ کیا
 
-void main() {
-  runApp(
-    MultiProvider(
-      providers: [
-        ChangeNotifierProvider(create: (_) => TransactionProvider()),
-        ChangeNotifierProvider(create: (_) => ThemeProvider()), // ⬅️ پرووائیڈر رجسٹر کر دیا
-      ],
-      child: const MyApp(),
-    ),
-  );
+void main() async {
+  // ⬅️ فلٹر کے انجن کو بتانا کہ ہم کچھ 'async' کام کرنے والے ہیں
+  WidgetsFlutterBinding.ensureInitialized();
+
+  // ⬅️ ایپ کھلنے سے پہلے بائیو میٹرک تصدیق مانگیں
+  bool authenticated = await AuthService.authenticate();
+
+  if (authenticated) {
+    // اگر یوزر کامیاب ہو گیا تو ایپ چلے گی
+    runApp(
+      MultiProvider(
+        providers: [
+          ChangeNotifierProvider(create: (_) => TransactionProvider()),
+          ChangeNotifierProvider(create: (_) => ThemeProvider()),
+        ],
+        child: const MyApp(),
+      ),
+    );
+  } else {
+    // اگر یوزر فیل ہو گیا یا کینسل کر دیا تو ایپ مکمل بند ہو جائے گی
+    SystemNavigator.pop();
+  }
 }
 
 class MyApp extends StatelessWidget {
@@ -21,15 +35,14 @@ class MyApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // ⬅️ پرووائیڈر سے موجودہ موڈ (لائٹ یا ڈارک) حاصل کر رہے ہیں
     final themeProvider = context.watch<ThemeProvider>();
 
     return MaterialApp(
       debugShowCheckedModeBanner: false,
       title: 'SpendWise',
-      themeMode: themeProvider.themeMode, // ⬅️ ایپ کا موڈ پرووائیڈر کے کنٹرول میں دے دیا
+      themeMode: themeProvider.themeMode,
 
-      // ☀️ لائٹ تھیم (Light Theme) کی مکمل سیٹنگز
+      // لائٹ تھیم (Light Theme)
       theme: ThemeData(
         brightness: Brightness.light,
         fontFamily: 'Roboto',
@@ -43,19 +56,19 @@ class MyApp extends StatelessWidget {
         ),
       ),
 
-      // 🌙 ڈارک تھیم (Dark Theme) کی مکمل سیٹنگز
+      // ڈارک تھیم (Dark Theme)
       darkTheme: ThemeData(
           brightness: Brightness.dark,
           fontFamily: 'Roboto',
-          primaryColor: const Color(0xFF1E1E2C), // ڈارک بلو/بلیک شیڈ
-          scaffoldBackgroundColor: const Color(0xFF121212), // پروفیشنل ڈارک بیک گراؤنڈ
+          primaryColor: const Color(0xFF1E1E2C),
+          scaffoldBackgroundColor: const Color(0xFF121212),
           appBarTheme: const AppBarTheme(
             backgroundColor: Colors.transparent,
             elevation: 0,
             iconTheme: IconThemeData(color: Colors.white),
             titleTextStyle: TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.bold),
           ),
-          cardColor: const Color(0xFF1E1E2C), // ڈارک موڈ میں کارڈز کا رنگ
+          cardColor: const Color(0xFF1E1E2C),
           bottomNavigationBarTheme: const BottomNavigationBarThemeData(
             backgroundColor: Color(0xFF1E1E2C),
             selectedItemColor: Colors.white,

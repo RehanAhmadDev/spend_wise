@@ -1,5 +1,7 @@
 package com.dev.spend_wise
 
-import io.flutter.embedding.android.FlutterActivity
+// ⬅️ ہم نے 'FlutterActivity' کو 'FlutterFragmentActivity' سے بدل دیا ہے
+import io.flutter.embedding.android.FlutterFragmentActivity
 
-class MainActivity : FlutterActivity()
+class MainActivity: FlutterFragmentActivity() {
+}
