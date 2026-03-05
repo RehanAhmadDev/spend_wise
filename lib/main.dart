@@ -1,20 +1,18 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart'; // ⬅️ ایپ بند کرنے کے لیے ضروری ہے
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'providers/transaction_provider.dart';
 import 'providers/theme_provider.dart';
-import 'screens/main_screen.dart';
-import 'services/auth_service.dart'; // ⬅️ ابھی جو سروس بنائی اسے امپورٹ کیا
+import 'screens/splash_screen.dart'; // ⬅️ اسپلیش اسکرین کو امپورٹ کر لیا
+import 'services/auth_service.dart';
 
 void main() async {
-  // ⬅️ فلٹر کے انجن کو بتانا کہ ہم کچھ 'async' کام کرنے والے ہیں
   WidgetsFlutterBinding.ensureInitialized();
 
-  // ⬅️ ایپ کھلنے سے پہلے بائیو میٹرک تصدیق مانگیں
+  // ایپ کھلنے سے پہلے بائیو میٹرک تصدیق
   bool authenticated = await AuthService.authenticate();
 
   if (authenticated) {
-    // اگر یوزر کامیاب ہو گیا تو ایپ چلے گی
     runApp(
       MultiProvider(
         providers: [
@@ -25,7 +23,6 @@ void main() async {
       ),
     );
   } else {
-    // اگر یوزر فیل ہو گیا یا کینسل کر دیا تو ایپ مکمل بند ہو جائے گی
     SystemNavigator.pop();
   }
 }
@@ -75,7 +72,8 @@ class MyApp extends StatelessWidget {
             unselectedItemColor: Colors.grey,
           )
       ),
-      home: const MainScreen(),
+      // ⬅️ اب 'home' میں سب سے پہلے SplashScreen کھلے گی
+      home: const SplashScreen(),
     );
   }
 }
