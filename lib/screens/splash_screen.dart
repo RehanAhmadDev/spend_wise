@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'dart:async';
-import 'home_screen.dart';
+import 'main_screen.dart'; // Updated import to MainScreen
 
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
@@ -17,24 +17,24 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
   void initState() {
     super.initState();
 
-    // ⬅️ ایک پروفیشنل اینیمیشن کنٹرولر (Fade اور Scale کے لیے)
+    // Setup animation controller for fade and scale
     _animationController = AnimationController(
       vsync: this,
-      duration: const Duration(seconds: 2), // 2 سیکنڈ کی اینیمیشن
+      duration: const Duration(seconds: 2),
     );
 
     _animation = CurvedAnimation(
       parent: _animationController,
-      curve: Curves.easeInOutBack, // یہ ایک زبردست پاپ اپ ایفیکٹ دے گا
+      curve: Curves.easeInOutBack,
     );
 
     _animationController.forward();
 
-    // ⬅️ 3.5 سیکنڈ کے بعد خودکار طریقے سے ہوم سکرین پر لے جائے گا
+    // Navigate to MainScreen after 3.5 seconds
     Timer(const Duration(milliseconds: 3500), () {
       Navigator.pushReplacement(
         context,
-        MaterialPageRoute(builder: (context) => const HomeScreen()),
+        MaterialPageRoute(builder: (context) => const MainScreen()), // Changed from HomeScreen to MainScreen
       );
     });
   }
@@ -48,7 +48,6 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      // ایپ کا مین تھیم کلر
       backgroundColor: const Color(0xFF3B4371),
       body: Center(
         child: ScaleTransition(
@@ -56,7 +55,6 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              // ⬅️ ایپ کا خوبصورت آئیکن
               Container(
                 padding: const EdgeInsets.all(28),
                 decoration: BoxDecoration(
@@ -78,7 +76,6 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
               ),
               const SizedBox(height: 30),
 
-              // ⬅️ ایپ کا نام
               const Text(
                 "SpendWise",
                 style: TextStyle(
@@ -90,7 +87,6 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
               ),
               const SizedBox(height: 10),
 
-              // ⬅️ ایک پروفیشنل ٹیگ لائن
               Text(
                 "Smart Way to Manage Money",
                 style: TextStyle(
