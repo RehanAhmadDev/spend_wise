@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart'; // ⬅️ ایپ کو محفوظ طریقے سے بند کرنے کے لیے
+import 'package:flutter/services.dart';
 import 'home_screen.dart';
 import 'analytics_screen.dart';
 import 'add_transaction_screen.dart';
@@ -15,15 +15,12 @@ class _MainScreenState extends State<MainScreen> {
   int _currentIndex = 0;
   final List<Widget> _screens = [const HomeScreen(), const AnalyticsScreen()];
 
-  // ⬅️ بیک بٹن دبانے پر یہ فنکشن چلے گا
   Future<bool> _onWillPop() async {
-    // اگر یوزر اینالیٹکس (Analytics) سکرین پر ہے، تو بیک دبانے سے وہ پہلے ہوم سکرین پر آئے گا
     if (_currentIndex != 0) {
       setState(() => _currentIndex = 0);
       return false;
     }
 
-    // اگر وہ ہوم سکرین پر ہے، تو یہ ڈائیلاگ باکس دکھائیں
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
 
@@ -46,7 +43,7 @@ class _MainScreenState extends State<MainScreen> {
             ),
             onPressed: () {
               Navigator.of(context).pop(true);
-              SystemNavigator.pop(); // ⬅️ یہ لائن ایپ کے فلٹر انجن کو کلین طریقے سے بند کر دے گی
+              SystemNavigator.pop();
             },
             child: const Text("Exit", style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
           ),
@@ -60,10 +57,10 @@ class _MainScreenState extends State<MainScreen> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
 
-    // ⬅️ Scaffold کو WillPopScope کے اندر رکھا ہے تاکہ بیک بٹن کنٹرول کیا جا سکے
     return WillPopScope(
       onWillPop: _onWillPop,
       child: Scaffold(
+        resizeToAvoidBottomInset: false, // Fix is here!
         backgroundColor: theme.scaffoldBackgroundColor,
         body: IndexedStack(
           index: _currentIndex,

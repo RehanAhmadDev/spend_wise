@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:intl/intl.dart';
 import '../providers/transaction_provider.dart';
 import '../providers/theme_provider.dart';
 import '../widgets/auto_flip_card.dart';
 import 'add_transaction_screen.dart';
-import 'manage_categories_screen.dart'; // ⬅️ نئی سکرین کو امپورٹ کر لیا
+import 'manage_categories_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -20,7 +21,6 @@ class _HomeScreenState extends State<HomeScreen> {
     Future.microtask(() => context.read<TransactionProvider>().loadTransactions());
   }
 
-  // نیا، خوبصورت اور ماڈرن بجٹ ڈائیلاگ
   Future<void> _showEditBudgetDialog(BuildContext context, double currentBudget) async {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
@@ -122,7 +122,6 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  // ڈیلیٹ کرنے سے پہلے پوچھنے والا فنکشن
   Future<void> _confirmDelete(BuildContext context, int id, String title) async {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
@@ -158,6 +157,34 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
+  Future<void> _selectDateRange(BuildContext context, TransactionProvider provider) async {
+    final theme = Theme.of(context);
+
+    final DateTimeRange? picked = await showDateRangePicker(
+      context: context,
+      firstDate: DateTime(2020),
+      lastDate: DateTime.now().add(const Duration(days: 365)),
+      initialDateRange: provider.startDate != null && provider.endDate != null
+          ? DateTimeRange(start: provider.startDate!, end: provider.endDate!)
+          : null,
+      builder: (context, child) {
+        return Theme(
+          data: theme.copyWith(
+            colorScheme: theme.colorScheme.copyWith(
+              primary: const Color(0xFF3B4371),
+              onPrimary: Colors.white,
+            ),
+          ),
+          child: child!,
+        );
+      },
+    );
+
+    if (picked != null) {
+      provider.setDateRange(picked.start, picked.end);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final provider = context.watch<TransactionProvider>();
@@ -172,10 +199,43 @@ class _HomeScreenState extends State<HomeScreen> {
         : 0.0;
 
     final bool isOverBudget = actualPercentage > 100;
+    final bool isFilterActive = provider.startDate != null && provider.endDate != null;
+
+    String dateFilterText = "";
+    if (isFilterActive) {
+      final startStr = DateFormat('MMM dd').format(provider.startDate!);
+      final endStr = DateFormat('MMM dd').format(provider.endDate!);
+      dateFilterText = "$startStr - $endStr";
+    }
 
     return Scaffold(
       backgroundColor: theme.scaffoldBackgroundColor,
+      resizeToAvoidBottomInset: false,
       appBar: AppBar(
+        // Filter Icon moved to Top Left
+        leading: IconButton(
+          icon: Stack(
+            clipBehavior: Clip.none,
+            children: [
+              Icon(Icons.filter_alt_rounded, color: isDark ? Colors.white : Colors.black87, size: 28),
+              if (isFilterActive)
+                Positioned(
+                  right: -2,
+                  top: -2,
+                  child: Container(
+                    padding: const EdgeInsets.all(4),
+                    decoration: BoxDecoration(
+                      color: Colors.redAccent,
+                      shape: BoxShape.circle,
+                      border: Border.all(color: theme.scaffoldBackgroundColor, width: 2),
+                    ),
+                    constraints: const BoxConstraints(minWidth: 12, minHeight: 12),
+                  ),
+                )
+            ],
+          ),
+          onPressed: () => _selectDateRange(context, provider),
+        ),
         title: Column(
           children: [
             Text('Welcome Back!', style: TextStyle(fontSize: 12, color: subtitleColor, fontWeight: FontWeight.normal)),
@@ -186,7 +246,6 @@ class _HomeScreenState extends State<HomeScreen> {
         elevation: 0,
         centerTitle: true,
         actions: [
-          // ⬅️ نیا فیچر: کیٹیگریز مینج کرنے والے سکرین کا بٹن
           IconButton(
             icon: Icon(Icons.category_rounded, color: isDark ? Colors.white : Colors.black87),
             onPressed: () {
@@ -216,7 +275,6 @@ class _HomeScreenState extends State<HomeScreen> {
           children: [
             const AutoFlippingCard(),
 
-            // Search Bar
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
               child: Container(
@@ -239,7 +297,6 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
             ),
 
-            // Budget Indicator
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 10),
               child: Column(
@@ -299,12 +356,41 @@ class _HomeScreenState extends State<HomeScreen> {
 
             const SizedBox(height: 10),
 
+            // Active Filter Chip and Title
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 5),
-              child: Text("Recent Transactions", style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: textColor)),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text("Transactions", style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: textColor)),
+                  if (isFilterActive)
+                    GestureDetector(
+                      onTap: () => provider.clearDateFilter(),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                        decoration: BoxDecoration(
+                          color: Colors.redAccent.withOpacity(0.1),
+                          borderRadius: BorderRadius.circular(20),
+                          border: Border.all(color: Colors.redAccent.withOpacity(0.3)),
+                        ),
+                        child: Row(
+                          children: [
+                            const Icon(Icons.calendar_today_rounded, size: 14, color: Colors.redAccent),
+                            const SizedBox(width: 6),
+                            Text(
+                              dateFilterText,
+                              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Colors.redAccent),
+                            ),
+                            const SizedBox(width: 4),
+                            const Icon(Icons.close_rounded, size: 14, color: Colors.redAccent),
+                          ],
+                        ),
+                      ),
+                    ),
+                ],
+              ),
             ),
 
-            // Transaction List
             Expanded(
               child: provider.transactions.isEmpty
                   ? Center(
@@ -317,7 +403,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       child: Icon(Icons.receipt_long_rounded, size: 50, color: Colors.grey.shade500),
                     ),
                     const SizedBox(height: 15),
-                    Text("No records found.", style: TextStyle(color: subtitleColor, fontSize: 16, fontWeight: FontWeight.w500)),
+                    Text(isFilterActive ? "No records for selected dates." : "No records found.", style: TextStyle(color: subtitleColor, fontSize: 16, fontWeight: FontWeight.w500)),
                   ],
                 ),
               )
