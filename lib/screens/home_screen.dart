@@ -212,7 +212,6 @@ class _HomeScreenState extends State<HomeScreen> {
       backgroundColor: theme.scaffoldBackgroundColor,
       resizeToAvoidBottomInset: false,
       appBar: AppBar(
-        // Filter Icon moved to Top Left
         leading: IconButton(
           icon: Stack(
             clipBehavior: Clip.none,
@@ -269,242 +268,260 @@ class _HomeScreenState extends State<HomeScreen> {
           const SizedBox(width: 8),
         ],
       ),
+
+      // Converted to CustomScrollView with Slivers for perfect responsiveness
       body: SafeArea(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const AutoFlippingCard(),
+        child: CustomScrollView(
+          physics: const BouncingScrollPhysics(),
+          slivers: [
 
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
-              child: Container(
-                decoration: BoxDecoration(
-                  color: cardBgColor,
-                  borderRadius: BorderRadius.circular(20),
-                  boxShadow: [BoxShadow(color: isDark ? Colors.black12 : Colors.grey.withOpacity(0.06), blurRadius: 15, offset: const Offset(0, 5))],
-                ),
-                child: TextField(
-                  onChanged: (val) => context.read<TransactionProvider>().setSearchQuery(val),
-                  style: TextStyle(color: textColor),
-                  decoration: InputDecoration(
-                    hintText: "Search your transactions...",
-                    hintStyle: TextStyle(color: Colors.grey.shade500, fontSize: 14),
-                    prefixIcon: const Icon(Icons.search_rounded, color: Color(0xFF3B4371)),
-                    border: InputBorder.none,
-                    contentPadding: const EdgeInsets.symmetric(vertical: 16),
+            // 1. AutoFlipping Card
+            const SliverToBoxAdapter(
+              child: AutoFlippingCard(),
+            ),
+
+            // 2. Search Bar
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+                child: Container(
+                  decoration: BoxDecoration(
+                    color: cardBgColor,
+                    borderRadius: BorderRadius.circular(20),
+                    boxShadow: [BoxShadow(color: isDark ? Colors.black12 : Colors.grey.withOpacity(0.06), blurRadius: 15, offset: const Offset(0, 5))],
+                  ),
+                  child: TextField(
+                    onChanged: (val) => context.read<TransactionProvider>().setSearchQuery(val),
+                    style: TextStyle(color: textColor),
+                    decoration: InputDecoration(
+                      hintText: "Search your transactions...",
+                      hintStyle: TextStyle(color: Colors.grey.shade500, fontSize: 14),
+                      prefixIcon: const Icon(Icons.search_rounded, color: Color(0xFF3B4371)),
+                      border: InputBorder.none,
+                      contentPadding: const EdgeInsets.symmetric(vertical: 16),
+                    ),
                   ),
                 ),
               ),
             ),
 
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 10),
-              child: Column(
-                children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Row(
-                        children: [
-                          Text("Monthly Budget", style: TextStyle(fontWeight: FontWeight.bold, color: textColor, fontSize: 15)),
-                          const SizedBox(width: 8),
-                          GestureDetector(
-                            onTap: () => _showEditBudgetDialog(context, provider.monthlyBudget),
-                            child: Icon(Icons.edit_rounded, size: 18, color: Colors.grey.shade500),
-                          ),
-                        ],
-                      ),
-                      Text(
-                          isOverBudget ? "Over Budget! (${actualPercentage.toStringAsFixed(0)}%)" : "${actualPercentage.toStringAsFixed(1)}% Used",
-                          style: TextStyle(
-                              color: provider.budgetUsedPercentage > 0.8 ? Colors.redAccent : const Color(0xFF00B4D8),
-                              fontWeight: FontWeight.bold
-                          )
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 6),
-
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text("Spent: Rs. ${provider.totalExpense.toStringAsFixed(0)}", style: TextStyle(fontSize: 12, color: subtitleColor, fontWeight: FontWeight.w600)),
-                      Text("Limit: Rs. ${provider.monthlyBudget.toStringAsFixed(0)}", style: TextStyle(fontSize: 12, color: subtitleColor, fontWeight: FontWeight.w600)),
-                    ],
-                  ),
-
-                  const SizedBox(height: 10),
-                  TweenAnimationBuilder<double>(
-                      tween: Tween<double>(begin: 0, end: provider.budgetUsedPercentage),
-                      duration: const Duration(milliseconds: 1000),
-                      curve: Curves.easeOutCubic,
-                      builder: (context, value, child) {
-                        return ClipRRect(
-                          borderRadius: BorderRadius.circular(10),
-                          child: LinearProgressIndicator(
-                            value: value,
-                            backgroundColor: isDark ? Colors.grey[800] : Colors.grey.shade200,
-                            color: value > 0.8 ? Colors.redAccent : const Color(0xFF00B4D8),
-                            minHeight: 8,
-                          ),
-                        );
-                      }
-                  ),
-                ],
-              ),
-            ),
-
-            const SizedBox(height: 10),
-
-            // Active Filter Chip and Title
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 5),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text("Transactions", style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: textColor)),
-                  if (isFilterActive)
-                    GestureDetector(
-                      onTap: () => provider.clearDateFilter(),
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                        decoration: BoxDecoration(
-                          color: Colors.redAccent.withOpacity(0.1),
-                          borderRadius: BorderRadius.circular(20),
-                          border: Border.all(color: Colors.redAccent.withOpacity(0.3)),
-                        ),
-                        child: Row(
+            // 3. Budget Indicator
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 10),
+                child: Column(
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Row(
                           children: [
-                            const Icon(Icons.calendar_today_rounded, size: 14, color: Colors.redAccent),
-                            const SizedBox(width: 6),
-                            Text(
-                              dateFilterText,
-                              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Colors.redAccent),
+                            Text("Monthly Budget", style: TextStyle(fontWeight: FontWeight.bold, color: textColor, fontSize: 15)),
+                            const SizedBox(width: 8),
+                            GestureDetector(
+                              onTap: () => _showEditBudgetDialog(context, provider.monthlyBudget),
+                              child: Icon(Icons.edit_rounded, size: 18, color: Colors.grey.shade500),
                             ),
-                            const SizedBox(width: 4),
-                            const Icon(Icons.close_rounded, size: 14, color: Colors.redAccent),
                           ],
                         ),
-                      ),
+                        Text(
+                            isOverBudget ? "Over Budget! (${actualPercentage.toStringAsFixed(0)}%)" : "${actualPercentage.toStringAsFixed(1)}% Used",
+                            style: TextStyle(
+                                color: provider.budgetUsedPercentage > 0.8 ? Colors.redAccent : const Color(0xFF00B4D8),
+                                fontWeight: FontWeight.bold
+                            )
+                        ),
+                      ],
                     ),
-                ],
-              ),
-            ),
+                    const SizedBox(height: 6),
 
-            Expanded(
-              child: provider.transactions.isEmpty
-                  ? Center(
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.all(20),
-                      decoration: BoxDecoration(color: cardBgColor, shape: BoxShape.circle, boxShadow: [BoxShadow(color: isDark ? Colors.black12 : Colors.grey.withOpacity(0.05), blurRadius: 10)]),
-                      child: Icon(Icons.receipt_long_rounded, size: 50, color: Colors.grey.shade500),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text("Spent: Rs. ${provider.totalExpense.toStringAsFixed(0)}", style: TextStyle(fontSize: 12, color: subtitleColor, fontWeight: FontWeight.w600)),
+                        Text("Limit: Rs. ${provider.monthlyBudget.toStringAsFixed(0)}", style: TextStyle(fontSize: 12, color: subtitleColor, fontWeight: FontWeight.w600)),
+                      ],
                     ),
-                    const SizedBox(height: 15),
-                    Text(isFilterActive ? "No records for selected dates." : "No records found.", style: TextStyle(color: subtitleColor, fontSize: 16, fontWeight: FontWeight.w500)),
+
+                    const SizedBox(height: 10),
+                    TweenAnimationBuilder<double>(
+                        tween: Tween<double>(begin: 0, end: provider.budgetUsedPercentage),
+                        duration: const Duration(milliseconds: 1000),
+                        curve: Curves.easeOutCubic,
+                        builder: (context, value, child) {
+                          return ClipRRect(
+                            borderRadius: BorderRadius.circular(10),
+                            child: LinearProgressIndicator(
+                              value: value,
+                              backgroundColor: isDark ? Colors.grey[800] : Colors.grey.shade200,
+                              color: value > 0.8 ? Colors.redAccent : const Color(0xFF00B4D8),
+                              minHeight: 8,
+                            ),
+                          );
+                        }
+                    ),
                   ],
                 ),
-              )
-                  : ListView.builder(
-                physics: const BouncingScrollPhysics(),
-                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
-                itemCount: provider.transactions.length,
-                itemBuilder: (context, index) {
-                  final tx = provider.transactions[index];
-                  final isIncome = tx.type == 'Income';
-
-                  return TweenAnimationBuilder<double>(
-                    tween: Tween<double>(begin: 0, end: 1),
-                    duration: Duration(milliseconds: 400 + (index * 50).clamp(0, 500)),
-                    curve: Curves.easeOutQuart,
-                    builder: (context, val, child) {
-                      return Transform.translate(
-                        offset: Offset(0, 30 * (1 - val)),
-                        child: Opacity(opacity: val, child: child),
-                      );
-                    },
-                    child: Container(
-                      margin: const EdgeInsets.only(bottom: 14),
-                      padding: const EdgeInsets.all(16),
-                      decoration: BoxDecoration(
-                          color: cardBgColor,
-                          borderRadius: BorderRadius.circular(20),
-                          boxShadow: [BoxShadow(color: isDark ? Colors.black12 : Colors.grey.withOpacity(0.06), blurRadius: 12, offset: const Offset(0, 5))]
-                      ),
-                      child: Row(
-                        children: [
-                          Container(
-                            padding: const EdgeInsets.all(12),
-                            decoration: BoxDecoration(
-                                color: isIncome
-                                    ? (isDark ? Colors.green.withOpacity(0.2) : Colors.green.shade50)
-                                    : (isDark ? Colors.red.withOpacity(0.2) : Colors.red.shade50),
-                                borderRadius: BorderRadius.circular(16)
-                            ),
-                            child: Icon(isIncome ? Icons.south_west_rounded : Icons.north_east_rounded, color: isIncome ? Colors.green : Colors.redAccent, size: 24),
-                          ),
-                          const SizedBox(width: 16),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(tx.title, style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: textColor)),
-                                const SizedBox(height: 4),
-                                Text("${tx.category} • ${tx.date}", style: TextStyle(fontSize: 12, color: subtitleColor, fontWeight: FontWeight.w500)),
-                              ],
-                            ),
-                          ),
-                          Column(
-                            crossAxisAlignment: CrossAxisAlignment.end,
-                            children: [
-                              Text("${isIncome ? '+' : '-'} Rs. ${tx.amount}", style: TextStyle(color: isIncome ? Colors.green : Colors.redAccent, fontWeight: FontWeight.bold, fontSize: 15)),
-                              const SizedBox(height: 8),
-                              Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  GestureDetector(
-                                    onTap: () {
-                                      Navigator.push(
-                                        context,
-                                        MaterialPageRoute(
-                                          builder: (context) => AddTransactionScreen(transaction: tx),
-                                        ),
-                                      );
-                                    },
-                                    child: Container(
-                                      padding: const EdgeInsets.all(4),
-                                      decoration: BoxDecoration(
-                                          color: isDark ? Colors.grey[800] : Colors.grey.shade100,
-                                          borderRadius: BorderRadius.circular(8)
-                                      ),
-                                      child: Icon(Icons.edit_rounded, size: 18, color: subtitleColor),
-                                    ),
-                                  ),
-                                  const SizedBox(width: 8),
-                                  GestureDetector(
-                                    onTap: () => _confirmDelete(context, tx.id!, tx.title),
-                                    child: Container(
-                                      padding: const EdgeInsets.all(4),
-                                      decoration: BoxDecoration(
-                                          color: isDark ? Colors.grey[800] : Colors.grey.shade100,
-                                          borderRadius: BorderRadius.circular(8)
-                                      ),
-                                      child: Icon(Icons.delete_outline_rounded, size: 18, color: Colors.redAccent.withOpacity(0.8)),
-                                    ),
-                                  ),
-                                ],
-                              )
-                            ],
-                          ),
-                        ],
-                      ),
-                    ),
-                  );
-                },
               ),
             ),
+
+            // 4. Header & Filter Chip
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 15),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text("Transactions", style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: textColor)),
+                    if (isFilterActive)
+                      GestureDetector(
+                        onTap: () => provider.clearDateFilter(),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                          decoration: BoxDecoration(
+                            color: Colors.redAccent.withOpacity(0.1),
+                            borderRadius: BorderRadius.circular(20),
+                            border: Border.all(color: Colors.redAccent.withOpacity(0.3)),
+                          ),
+                          child: Row(
+                            children: [
+                              const Icon(Icons.calendar_today_rounded, size: 14, color: Colors.redAccent),
+                              const SizedBox(width: 6),
+                              Text(
+                                dateFilterText,
+                                style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Colors.redAccent),
+                              ),
+                              const SizedBox(width: 4),
+                              const Icon(Icons.close_rounded, size: 14, color: Colors.redAccent),
+                            ],
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+
+            // 5. Transactions List or Empty State
+            if (provider.transactions.isEmpty)
+              SliverFillRemaining(
+                hasScrollBody: false,
+                child: Center(
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(20),
+                        decoration: BoxDecoration(color: cardBgColor, shape: BoxShape.circle, boxShadow: [BoxShadow(color: isDark ? Colors.black12 : Colors.grey.withOpacity(0.05), blurRadius: 10)]),
+                        child: Icon(Icons.receipt_long_rounded, size: 50, color: Colors.grey.shade500),
+                      ),
+                      const SizedBox(height: 15),
+                      Text(isFilterActive ? "No records for selected dates." : "No records found.", style: TextStyle(color: subtitleColor, fontSize: 16, fontWeight: FontWeight.w500)),
+                    ],
+                  ),
+                ),
+              )
+            else
+              SliverPadding(
+                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+                sliver: SliverList(
+                  delegate: SliverChildBuilderDelegate(
+                        (context, index) {
+                      final tx = provider.transactions[index];
+                      final isIncome = tx.type == 'Income';
+
+                      return TweenAnimationBuilder<double>(
+                        tween: Tween<double>(begin: 0, end: 1),
+                        duration: Duration(milliseconds: 400 + (index * 50).clamp(0, 500)),
+                        curve: Curves.easeOutQuart,
+                        builder: (context, val, child) {
+                          return Transform.translate(
+                            offset: Offset(0, 30 * (1 - val)),
+                            child: Opacity(opacity: val, child: child),
+                          );
+                        },
+                        child: Container(
+                          margin: const EdgeInsets.only(bottom: 14),
+                          padding: const EdgeInsets.all(16),
+                          decoration: BoxDecoration(
+                              color: cardBgColor,
+                              borderRadius: BorderRadius.circular(20),
+                              boxShadow: [BoxShadow(color: isDark ? Colors.black12 : Colors.grey.withOpacity(0.06), blurRadius: 12, offset: const Offset(0, 5))]
+                          ),
+                          child: Row(
+                            children: [
+                              Container(
+                                padding: const EdgeInsets.all(12),
+                                decoration: BoxDecoration(
+                                    color: isIncome
+                                        ? (isDark ? Colors.green.withOpacity(0.2) : Colors.green.shade50)
+                                        : (isDark ? Colors.red.withOpacity(0.2) : Colors.red.shade50),
+                                    borderRadius: BorderRadius.circular(16)
+                                ),
+                                child: Icon(isIncome ? Icons.south_west_rounded : Icons.north_east_rounded, color: isIncome ? Colors.green : Colors.redAccent, size: 24),
+                              ),
+                              const SizedBox(width: 16),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(tx.title, style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: textColor)),
+                                    const SizedBox(height: 4),
+                                    Text("${tx.category} • ${tx.date}", style: TextStyle(fontSize: 12, color: subtitleColor, fontWeight: FontWeight.w500)),
+                                  ],
+                                ),
+                              ),
+                              Column(
+                                crossAxisAlignment: CrossAxisAlignment.end,
+                                children: [
+                                  Text("${isIncome ? '+' : '-'} Rs. ${tx.amount}", style: TextStyle(color: isIncome ? Colors.green : Colors.redAccent, fontWeight: FontWeight.bold, fontSize: 15)),
+                                  const SizedBox(height: 8),
+                                  Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      GestureDetector(
+                                        onTap: () {
+                                          Navigator.push(
+                                            context,
+                                            MaterialPageRoute(
+                                              builder: (context) => AddTransactionScreen(transaction: tx),
+                                            ),
+                                          );
+                                        },
+                                        child: Container(
+                                          padding: const EdgeInsets.all(4),
+                                          decoration: BoxDecoration(
+                                              color: isDark ? Colors.grey[800] : Colors.grey.shade100,
+                                              borderRadius: BorderRadius.circular(8)
+                                          ),
+                                          child: Icon(Icons.edit_rounded, size: 18, color: subtitleColor),
+                                        ),
+                                      ),
+                                      const SizedBox(width: 8),
+                                      GestureDetector(
+                                        onTap: () => _confirmDelete(context, tx.id!, tx.title),
+                                        child: Container(
+                                          padding: const EdgeInsets.all(4),
+                                          decoration: BoxDecoration(
+                                              color: isDark ? Colors.grey[800] : Colors.grey.shade100,
+                                              borderRadius: BorderRadius.circular(8)
+                                          ),
+                                          child: Icon(Icons.delete_outline_rounded, size: 18, color: Colors.redAccent.withOpacity(0.8)),
+                                        ),
+                                      ),
+                                    ],
+                                  )
+                                ],
+                              ),
+                            ],
+                          ),
+                        ),
+                      );
+                    },
+                    childCount: provider.transactions.length,
+                  ),
+                ),
+              ),
           ],
         ),
       ),

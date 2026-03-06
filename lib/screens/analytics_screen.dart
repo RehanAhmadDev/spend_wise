@@ -6,7 +6,7 @@ import '../providers/transaction_provider.dart';
 import '../providers/theme_provider.dart';
 import '../services/pdf_service.dart';
 
-// Chart ke liye data model
+// Data model for charts
 class ChartData {
   ChartData(this.x, this.y, [this.color]);
   final String x;
@@ -40,14 +40,16 @@ class AnalyticsScreen extends StatelessWidget {
     final textColor = isDark ? Colors.white : Colors.black87;
     final cardColor = theme.cardColor;
 
-    // 1. Bar Chart ke liye data (Income vs Expense)
+    // Detect if the device is in landscape mode
+    final isLandscape = MediaQuery.of(context).orientation == Orientation.landscape;
+
+    // Data for Income vs Expense Bar Chart
     final List<ChartData> barData = [
       ChartData('Income', totalIncome, Colors.green),
       ChartData('Expense', totalExpense, Colors.redAccent),
     ];
 
-    // 2. Pie Chart ke liye data (Income vs Expense Comparison)
-    // Is se user ko apna "Budget Share" pata chalay ga
+    // Data for Budget Share Pie Chart
     final List<ChartData> pieData = [
       ChartData('Income Left', balance > 0 ? balance : 0, Colors.greenAccent),
       ChartData('Spent', totalExpense, Colors.redAccent),
@@ -68,99 +70,124 @@ class AnalyticsScreen extends StatelessWidget {
           const SizedBox(width: 8),
         ],
       ),
-      body: provider.transactions.isEmpty
-          ? _buildEmptyState(cardColor, isDark, textColor)
-          : ListView(
-        padding: const EdgeInsets.all(20),
-        physics: const BouncingScrollPhysics(),
-        children: [
-          // Summary Card
-          _buildSummaryCard(totalIncome, totalExpense, balance),
+      body: SafeArea(
+        child: CustomScrollView(
+          physics: const BouncingScrollPhysics(),
+          slivers: [
+            if (provider.transactions.isEmpty)
+              SliverFillRemaining(
+                hasScrollBody: false,
+                child: _buildEmptyState(cardColor, isDark, textColor),
+              )
+            else ...[
+              SliverPadding(
+                padding: const EdgeInsets.all(20),
+                sliver: SliverList(
+                  delegate: SliverChildListDelegate([
+                    // Summary Card
+                    _buildSummaryCard(totalIncome, totalExpense, balance),
 
-          const SizedBox(height: 30),
+                    const SizedBox(height: 30),
 
-          // SECTION 1: Income vs Expense (Bar Chart)
-          _buildSectionTitle("Cash Flow Analysis", textColor),
-          const SizedBox(height: 10),
-          Container(
-            height: 250,
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-                color: cardColor,
-                borderRadius: BorderRadius.circular(20),
-                boxShadow: [BoxShadow(color: isDark ? Colors.black26 : Colors.grey.withOpacity(0.06), blurRadius: 15)]
-            ),
-            child: SfCartesianChart(
-              primaryXAxis: CategoryAxis(labelStyle: TextStyle(color: textColor)),
-              primaryYAxis: NumericAxis(labelStyle: TextStyle(color: textColor), numberFormat: NumberFormat.compact()),
-              tooltipBehavior: TooltipBehavior(enable: true),
-              series: <CartesianSeries<ChartData, String>>[
-                ColumnSeries<ChartData, String>(
-                  dataSource: barData,
-                  xValueMapper: (ChartData data, _) => data.x,
-                  yValueMapper: (ChartData data, _) => data.y,
-                  pointColorMapper: (ChartData data, _) => data.color,
-                  borderRadius: const BorderRadius.vertical(top: Radius.circular(10)),
-                  dataLabelSettings: DataLabelSettings(isVisible: true, textStyle: TextStyle(color: textColor)),
-                )
-              ],
-            ),
-          ),
+                    // SECTION 1: Cash Flow Analysis (Bar Chart)
+                    _buildSectionTitle("Cash Flow Analysis", textColor),
+                    const SizedBox(height: 10),
+                    Container(
+                      // Adjust height dynamically based on orientation
+                      height: isLandscape ? 200 : 250,
+                      padding: const EdgeInsets.all(16),
+                      decoration: BoxDecoration(
+                          color: cardColor,
+                          borderRadius: BorderRadius.circular(20),
+                          boxShadow: [BoxShadow(color: isDark ? Colors.black26 : Colors.grey.withOpacity(0.06), blurRadius: 15)]
+                      ),
+                      child: SfCartesianChart(
+                        primaryXAxis: CategoryAxis(labelStyle: TextStyle(color: textColor)),
+                        primaryYAxis: NumericAxis(labelStyle: TextStyle(color: textColor), numberFormat: NumberFormat.compact()),
+                        tooltipBehavior: TooltipBehavior(enable: true),
+                        series: <CartesianSeries<ChartData, String>>[
+                          ColumnSeries<ChartData, String>(
+                            dataSource: barData,
+                            xValueMapper: (ChartData data, _) => data.x,
+                            yValueMapper: (ChartData data, _) => data.y,
+                            pointColorMapper: (ChartData data, _) => data.color,
+                            borderRadius: const BorderRadius.vertical(top: Radius.circular(10)),
+                            dataLabelSettings: DataLabelSettings(isVisible: true, textStyle: TextStyle(color: textColor)),
+                          )
+                        ],
+                      ),
+                    ),
 
-          const SizedBox(height: 30),
+                    const SizedBox(height: 30),
 
-          // SECTION 2: Budget Distribution (Fixed Pie Chart)
-          // Ye chart dikhaye ga ke Income ke muqablay mein kitna kharch hua
-          _buildSectionTitle("Budget Share (Income vs Spent)", textColor),
-          const SizedBox(height: 10),
-          Container(
-            height: 320,
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-                color: cardColor,
-                borderRadius: BorderRadius.circular(20),
-                boxShadow: [BoxShadow(color: isDark ? Colors.black26 : Colors.grey.withOpacity(0.06), blurRadius: 15)]
-            ),
-            child: SfCircularChart(
-              legend: Legend(
-                isVisible: true,
-                position: LegendPosition.bottom,
-                textStyle: TextStyle(color: textColor),
-                overflowMode: LegendItemOverflowMode.wrap,
+                    // SECTION 2: Budget Share (Doughnut Chart)
+                    _buildSectionTitle("Budget Share (Income vs Spent)", textColor),
+                    const SizedBox(height: 10),
+                    Container(
+                      // Adjust height dynamically based on orientation
+                      height: isLandscape ? 220 : 320,
+                      padding: const EdgeInsets.all(16),
+                      decoration: BoxDecoration(
+                          color: cardColor,
+                          borderRadius: BorderRadius.circular(20),
+                          boxShadow: [BoxShadow(color: isDark ? Colors.black26 : Colors.grey.withOpacity(0.06), blurRadius: 15)]
+                      ),
+                      child: SfCircularChart(
+                        legend: Legend(
+                          isVisible: true,
+                          position: LegendPosition.bottom,
+                          textStyle: TextStyle(color: textColor),
+                          overflowMode: LegendItemOverflowMode.wrap,
+                        ),
+                        tooltipBehavior: TooltipBehavior(enable: true),
+                        series: <CircularSeries<ChartData, String>>[
+                          DoughnutSeries<ChartData, String>(
+                            dataSource: pieData,
+                            xValueMapper: (ChartData data, _) => data.x,
+                            yValueMapper: (ChartData data, _) => data.y,
+                            pointColorMapper: (ChartData data, _) => data.color,
+                            dataLabelSettings: DataLabelSettings(
+                                isVisible: true,
+                                labelPosition: ChartDataLabelPosition.outside,
+                                textStyle: TextStyle(color: textColor, fontWeight: FontWeight.bold)
+                            ),
+                            innerRadius: '60%',
+                            explode: true,
+                            animationDuration: 1500,
+                          )
+                        ],
+                      ),
+                    ),
+
+                    const SizedBox(height: 30),
+
+                    // SECTION 3: Detailed Expenses Header
+                    _buildSectionTitle("Expense Breakdown", textColor),
+                    const SizedBox(height: 16),
+                  ]),
+                ),
               ),
-              tooltipBehavior: TooltipBehavior(enable: true),
-              series: <CircularSeries<ChartData, String>>[
-                DoughnutSeries<ChartData, String>( // Doughnut style zyada modern lagta hai
-                  dataSource: pieData,
-                  xValueMapper: (ChartData data, _) => data.x,
-                  yValueMapper: (ChartData data, _) => data.y,
-                  pointColorMapper: (ChartData data, _) => data.color,
-                  dataLabelSettings: DataLabelSettings(
-                      isVisible: true,
-                      labelPosition: ChartDataLabelPosition.outside,
-                      textStyle: TextStyle(color: textColor, fontWeight: FontWeight.bold)
+
+              // Detailed Expenses List Generated Dynamically
+              SliverPadding(
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                sliver: SliverList(
+                  delegate: SliverChildBuilderDelegate(
+                        (context, index) {
+                      final entry = categoryData.entries.elementAt(index);
+                      final percentage = totalExpense > 0 ? (entry.value / totalExpense) : 0.0;
+                      final catColor = _getCategoryColor(entry.key);
+                      return _buildCategoryItem(entry.key, entry.value, percentage, catColor, textColor, cardColor, isDark);
+                    },
+                    childCount: categoryData.length,
                   ),
-                  innerRadius: '60%',
-                  explode: true,
-                  animationDuration: 1500,
-                )
-              ],
-            ),
-          ),
+                ),
+              ),
 
-          const SizedBox(height: 30),
-
-          // SECTION 3: Detailed Expenses (List)
-          _buildSectionTitle("Expense Breakdown", textColor),
-          const SizedBox(height: 16),
-          ...categoryData.entries.map((entry) {
-            final percentage = totalExpense > 0 ? (entry.value / totalExpense) : 0.0;
-            final catColor = _getCategoryColor(entry.key);
-            return _buildCategoryItem(entry.key, entry.value, percentage, catColor, textColor, cardColor, isDark);
-          }),
-
-          const SizedBox(height: 60),
-        ],
+              const SliverToBoxAdapter(child: SizedBox(height: 60)),
+            ]
+          ],
+        ),
       ),
     );
   }

@@ -19,7 +19,7 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
   String _selectedType = 'Expense';
   String? _selectedCategory;
 
-  // ⬅️ آئیکنز کی لسٹ تاکہ ڈراپ ڈاؤن میں اصل آئیکنز نظر آئیں
+  // ⬅️ List of icons so actual icons appear in the dropdown
   final Map<String, IconData> availableIcons = {
     'restaurant': Icons.restaurant,
     'directions_car': Icons.directions_car,
@@ -41,7 +41,7 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
     'menu_book': Icons.menu_book_rounded,
   };
 
-  // ⬅️ بیک اپ کیٹیگریز (تاکہ اگر ڈیٹا بیس میں نہ بھی ہوں تو یہاں شو ہو جائیں)
+  // ⬅️ Backup categories (so they show up even if not in the database)
   final List<Map<String, dynamic>> _defaultFallbackCategories = [
     // Expense
     {'name': 'Food', 'icon': 'restaurant', 'color': '0xFFFF9800', 'type': 'Expense'},
@@ -94,19 +94,22 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
 
+    // Check if device is in landscape mode
+    final isLandscape = MediaQuery.of(context).orientation == Orientation.landscape;
+
     final provider = context.watch<TransactionProvider>();
 
-    // ⬅️ پرووائیڈر کی کیٹیگریز اور ڈیفالٹ کیٹیگریز کو آپس میں ملا رہے ہیں (Merge)
+    // ⬅️ Merging provider categories and default categories
     List<Map<String, dynamic>> allCategories = List.from(provider.categories);
 
     for (var fallbackCat in _defaultFallbackCategories) {
-      // اگر ڈیفالٹ کیٹیگری پہلے سے ڈیٹا بیس میں موجود نہیں ہے، تو اسے شامل کر لو
+      // Add default category if it does not exist in the database
       if (!allCategories.any((c) => c['name'] == fallbackCat['name'] && c['type'] == fallbackCat['type'])) {
         allCategories.add(fallbackCat);
       }
     }
 
-    // ⬅️ اب صرف وہ کیٹیگریز دکھائیں جو سلیکٹڈ ٹائپ کی ہوں
+    // ⬅️ Now only show categories of the selected type
     final List<Map<String, dynamic>> currentCategories = allCategories
         .where((cat) => cat['type'] == _selectedType)
         .toList();
@@ -140,160 +143,164 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
         centerTitle: true,
         iconTheme: IconThemeData(color: textColor),
       ),
-      body: SingleChildScrollView(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Container(
-              color: lightBgColor,
-              padding: const EdgeInsets.symmetric(vertical: 40, horizontal: 24),
-              child: Column(
-                children: [
-                  Text("How much?", style: TextStyle(color: primaryColor.withOpacity(0.8), fontSize: 16, fontWeight: FontWeight.w600)),
-                  const SizedBox(height: 10),
-                  TextField(
-                    controller: _amountController,
-                    keyboardType: TextInputType.number,
-                    textAlign: TextAlign.center,
-                    style: TextStyle(fontSize: 48, fontWeight: FontWeight.bold, color: primaryColor),
-                    decoration: InputDecoration(
-                        prefixText: 'Rs. ',
-                        prefixStyle: TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: primaryColor.withOpacity(0.5)),
-                        border: InputBorder.none,
-                        hintText: '0.00',
-                        hintStyle: TextStyle(color: primaryColor.withOpacity(0.3))
+      body: SafeArea(
+        child: SingleChildScrollView(
+          physics: const BouncingScrollPhysics(),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Container(
+                color: lightBgColor,
+                // Adjust padding based on orientation to save space in landscape
+                padding: EdgeInsets.symmetric(vertical: isLandscape ? 15 : 40, horizontal: 24),
+                child: Column(
+                  children: [
+                    Text("How much?", style: TextStyle(color: primaryColor.withOpacity(0.8), fontSize: 16, fontWeight: FontWeight.w600)),
+                    const SizedBox(height: 10),
+                    TextField(
+                      controller: _amountController,
+                      keyboardType: TextInputType.number,
+                      textAlign: TextAlign.center,
+                      style: TextStyle(fontSize: 48, fontWeight: FontWeight.bold, color: primaryColor),
+                      decoration: InputDecoration(
+                          prefixText: 'Rs. ',
+                          prefixStyle: TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: primaryColor.withOpacity(0.5)),
+                          border: InputBorder.none,
+                          hintText: '0.00',
+                          hintStyle: TextStyle(color: primaryColor.withOpacity(0.3))
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
-            ),
 
-            Padding(
-              padding: const EdgeInsets.all(24.0),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(4),
-                    decoration: BoxDecoration(color: fieldFillColor, borderRadius: BorderRadius.circular(16)),
-                    child: Row(children: [
-                      Expanded(
-                          child: GestureDetector(
-                              onTap: () => setState(() => _selectedType = 'Income'),
-                              child: AnimatedContainer(
-                                  duration: const Duration(milliseconds: 250),
-                                  padding: const EdgeInsets.symmetric(vertical: 14),
-                                  decoration: BoxDecoration(
-                                    color: _selectedType == 'Income' ? (isDark ? Colors.grey.shade800 : Colors.white) : Colors.transparent,
-                                    borderRadius: BorderRadius.circular(12),
-                                    boxShadow: _selectedType == 'Income' ? [BoxShadow(color: Colors.black.withOpacity(0.1), blurRadius: 5)] : [],
-                                  ),
-                                  child: Center(child: Text("Income", style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15, color: _selectedType == 'Income' ? Colors.green : Colors.grey.shade600)))
-                              )
-                          )
-                      ),
-                      Expanded(
-                          child: GestureDetector(
-                              onTap: () => setState(() => _selectedType = 'Expense'),
-                              child: AnimatedContainer(
-                                  duration: const Duration(milliseconds: 250),
-                                  padding: const EdgeInsets.symmetric(vertical: 14),
-                                  decoration: BoxDecoration(
-                                    color: _selectedType == 'Expense' ? (isDark ? Colors.grey.shade800 : Colors.white) : Colors.transparent,
-                                    borderRadius: BorderRadius.circular(12),
-                                    boxShadow: _selectedType == 'Expense' ? [BoxShadow(color: Colors.black.withOpacity(0.1), blurRadius: 5)] : [],
-                                  ),
-                                  child: Center(child: Text("Expense", style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15, color: _selectedType == 'Expense' ? Colors.redAccent : Colors.grey.shade600)))
-                              )
-                          )
-                      ),
-                    ]),
-                  ),
-
-                  const SizedBox(height: 30),
-                  Text("Transaction Details", style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: Colors.grey.shade500)),
-                  const SizedBox(height: 12),
-
-                  TextField(
-                      controller: _titleController,
-                      style: TextStyle(color: textColor),
-                      decoration: InputDecoration(
-                        labelText: 'Title (e.g., Grocery, Salary)',
-                        labelStyle: TextStyle(color: Colors.grey.shade600),
-                        prefixIcon: Icon(Icons.description_outlined, color: primaryColor),
-                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide.none),
-                        filled: true,
-                        fillColor: fieldFillColor,
-                        focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide(color: primaryColor, width: 1.5)),
-                      )
-                  ),
-
-                  const SizedBox(height: 20),
-
-                  // ⬅️ یہ رہا وہ نیا ڈراپ ڈاؤن جس میں آئیکنز اور کلرز بھی نظر آئیں گے!
-                  currentCategories.isEmpty
-                      ? Container(
-                    padding: const EdgeInsets.all(16),
-                    decoration: BoxDecoration(color: Colors.red.withOpacity(0.1), borderRadius: BorderRadius.circular(16)),
-                    child: Text("Please add some ${_selectedType} categories first from the home screen.", style: const TextStyle(color: Colors.redAccent)),
-                  )
-                      : DropdownButtonFormField(
-                      value: _selectedCategory,
-                      dropdownColor: isDark ? Colors.grey.shade900 : Colors.white,
-                      icon: Icon(Icons.keyboard_arrow_down_rounded, color: primaryColor),
-                      style: TextStyle(color: textColor, fontSize: 16),
-                      decoration: InputDecoration(
-                        labelText: 'Category',
-                        labelStyle: TextStyle(color: Colors.grey.shade600),
-                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide.none),
-                        filled: true,
-                        fillColor: fieldFillColor,
-                        focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide(color: primaryColor, width: 1.5)),
-                      ),
-                      items: currentCategories.map((cat) {
-                        // ڈیٹا بیس سے کلر کوڈ اور آئیکن نکال رہے ہیں
-                        final iconColor = Color(int.parse(cat['color'].toString()));
-                        final iconData = availableIcons[cat['icon'].toString()] ?? Icons.category_rounded;
-
-                        return DropdownMenuItem(
-                            value: cat['name'].toString(),
-                            child: Row(
-                              children: [
-                                // ⬅️ ہر کیٹیگری کے ساتھ اس کا خوبصورت آئیکن
-                                Container(
-                                  padding: const EdgeInsets.all(6),
-                                  decoration: BoxDecoration(
-                                    color: iconColor.withOpacity(0.2),
-                                    borderRadius: BorderRadius.circular(8),
-                                  ),
-                                  child: Icon(iconData, color: iconColor, size: 18),
-                                ),
-                                const SizedBox(width: 12),
-                                Text(cat['name'].toString(), style: const TextStyle(fontWeight: FontWeight.w500)),
-                              ],
+              Padding(
+                padding: const EdgeInsets.all(24.0),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(4),
+                      decoration: BoxDecoration(color: fieldFillColor, borderRadius: BorderRadius.circular(16)),
+                      child: Row(children: [
+                        Expanded(
+                            child: GestureDetector(
+                                onTap: () => setState(() => _selectedType = 'Income'),
+                                child: AnimatedContainer(
+                                    duration: const Duration(milliseconds: 250),
+                                    padding: const EdgeInsets.symmetric(vertical: 14),
+                                    decoration: BoxDecoration(
+                                      color: _selectedType == 'Income' ? (isDark ? Colors.grey.shade800 : Colors.white) : Colors.transparent,
+                                      borderRadius: BorderRadius.circular(12),
+                                      boxShadow: _selectedType == 'Income' ? [BoxShadow(color: Colors.black.withOpacity(0.1), blurRadius: 5)] : [],
+                                    ),
+                                    child: Center(child: Text("Income", style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15, color: _selectedType == 'Income' ? Colors.green : Colors.grey.shade600)))
+                                )
                             )
-                        );
-                      }).toList(),
-                      onChanged: (v) => setState(() => _selectedCategory = v.toString())
-                  ),
+                        ),
+                        Expanded(
+                            child: GestureDetector(
+                                onTap: () => setState(() => _selectedType = 'Expense'),
+                                child: AnimatedContainer(
+                                    duration: const Duration(milliseconds: 250),
+                                    padding: const EdgeInsets.symmetric(vertical: 14),
+                                    decoration: BoxDecoration(
+                                      color: _selectedType == 'Expense' ? (isDark ? Colors.grey.shade800 : Colors.white) : Colors.transparent,
+                                      borderRadius: BorderRadius.circular(12),
+                                      boxShadow: _selectedType == 'Expense' ? [BoxShadow(color: Colors.black.withOpacity(0.1), blurRadius: 5)] : [],
+                                    ),
+                                    child: Center(child: Text("Expense", style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15, color: _selectedType == 'Expense' ? Colors.redAccent : Colors.grey.shade600)))
+                                )
+                            )
+                        ),
+                      ]),
+                    ),
 
-                  const SizedBox(height: 40),
+                    const SizedBox(height: 30),
+                    Text("Transaction Details", style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: Colors.grey.shade500)),
+                    const SizedBox(height: 12),
 
-                  ElevatedButton(
-                      style: ElevatedButton.styleFrom(
-                          backgroundColor: const Color(0xFF3B4371),
-                          elevation: 5,
-                          shadowColor: const Color(0xFF3B4371).withOpacity(0.5),
-                          padding: const EdgeInsets.symmetric(vertical: 18),
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16))
-                      ),
-                      onPressed: currentCategories.isEmpty ? null : _saveData,
-                      child: Text(buttonText, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.white, letterSpacing: 1))
-                  )
-                ],
+                    TextField(
+                        controller: _titleController,
+                        style: TextStyle(color: textColor),
+                        decoration: InputDecoration(
+                          labelText: 'Title (e.g., Grocery, Salary)',
+                          labelStyle: TextStyle(color: Colors.grey.shade600),
+                          prefixIcon: Icon(Icons.description_outlined, color: primaryColor),
+                          border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide.none),
+                          filled: true,
+                          fillColor: fieldFillColor,
+                          focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide(color: primaryColor, width: 1.5)),
+                        )
+                    ),
+
+                    const SizedBox(height: 20),
+
+                    // ⬅️ Here is the new dropdown showing icons and colors!
+                    currentCategories.isEmpty
+                        ? Container(
+                      padding: const EdgeInsets.all(16),
+                      decoration: BoxDecoration(color: Colors.red.withOpacity(0.1), borderRadius: BorderRadius.circular(16)),
+                      child: Text("Please add some ${_selectedType} categories first from the home screen.", style: const TextStyle(color: Colors.redAccent)),
+                    )
+                        : DropdownButtonFormField(
+                        value: _selectedCategory,
+                        dropdownColor: isDark ? Colors.grey.shade900 : Colors.white,
+                        icon: Icon(Icons.keyboard_arrow_down_rounded, color: primaryColor),
+                        style: TextStyle(color: textColor, fontSize: 16),
+                        decoration: InputDecoration(
+                          labelText: 'Category',
+                          labelStyle: TextStyle(color: Colors.grey.shade600),
+                          border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide.none),
+                          filled: true,
+                          fillColor: fieldFillColor,
+                          focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide(color: primaryColor, width: 1.5)),
+                        ),
+                        items: currentCategories.map((cat) {
+                          // Extracting color code and icon from the database
+                          final iconColor = Color(int.parse(cat['color'].toString()));
+                          final iconData = availableIcons[cat['icon'].toString()] ?? Icons.category_rounded;
+
+                          return DropdownMenuItem(
+                              value: cat['name'].toString(),
+                              child: Row(
+                                children: [
+                                  // ⬅️ Beautiful icon with each category
+                                  Container(
+                                    padding: const EdgeInsets.all(6),
+                                    decoration: BoxDecoration(
+                                      color: iconColor.withOpacity(0.2),
+                                      borderRadius: BorderRadius.circular(8),
+                                    ),
+                                    child: Icon(iconData, color: iconColor, size: 18),
+                                  ),
+                                  const SizedBox(width: 12),
+                                  Text(cat['name'].toString(), style: const TextStyle(fontWeight: FontWeight.w500)),
+                                ],
+                              )
+                          );
+                        }).toList(),
+                        onChanged: (v) => setState(() => _selectedCategory = v.toString())
+                    ),
+
+                    const SizedBox(height: 40),
+
+                    ElevatedButton(
+                        style: ElevatedButton.styleFrom(
+                            backgroundColor: const Color(0xFF3B4371),
+                            elevation: 5,
+                            shadowColor: const Color(0xFF3B4371).withOpacity(0.5),
+                            padding: const EdgeInsets.symmetric(vertical: 18),
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16))
+                        ),
+                        onPressed: currentCategories.isEmpty ? null : _saveData,
+                        child: Text(buttonText, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.white, letterSpacing: 1))
+                    )
+                  ],
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
