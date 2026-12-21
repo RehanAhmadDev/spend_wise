@@ -4,6 +4,10 @@
 
 Track income and expenses, filter transactions by date and compare spending with a monthly budget.
 
+<img src="./docs/workflow.svg" width="640" alt="60% of a 50,000 budget spent, leaving 20,000">
+
+*Illustrated workflow with sample data.*
+
 ## Code walkthrough
 
 **Where does a saved expense show up in the budget?**
