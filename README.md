@@ -1,5 +1,7 @@
 # SpendWise
 
+[![Flutter tests](https://github.com/RehanAhmadDev/spend_wise/actions/workflows/flutter-tests.yml/badge.svg)](https://github.com/RehanAhmadDev/spend_wise/actions/workflows/flutter-tests.yml)
+
 **Personal finance** &nbsp; / &nbsp; Flutter · Provider · SQLite
 
 Track income and expenses, filter transactions by date and compare spending with a monthly budget.
