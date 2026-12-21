@@ -1,17 +1,36 @@
-# spend_wise
+# SpendWise
 
-A new Flutter project.
+**Personal finance** &nbsp; / &nbsp; Flutter · Provider · SQLite
 
-## Getting Started
+Track income and expenses, filter transactions by date and compare spending with a monthly budget.
 
-This project is a starting point for a Flutter application.
+## Code walkthrough
 
-A few resources to get you started if this is your first Flutter project:
+**Where does a saved expense show up in the budget?**
 
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
+1. [Enter a transaction](lib/screens/add_transaction_screen.dart)
+2. [Inspect local storage](lib/database/db_helper.dart)
+3. [Trace category totals and budget usage](lib/providers/transaction_provider.dart)
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+## Run locally
+
+Use a Flutter SDK with Dart 3.11 or a compatible later 3.x release. Connect an Android device or start an emulator.
+
+```sh
+git clone https://github.com/RehanAhmadDev/spend_wise.git
+cd spend_wise
+flutter pub get
+flutter run
+```
+
+## Verification
+
+The model tests check income and expense records, including fractional amounts. For a manual check, add income of 1,000 and an expense of 250 in the same date range. The balance should be 750.
+
+[Read the test cases](test/widget_test.dart)
+
+```sh
+flutter test test/widget_test.dart
+```
+
+[More projects by Rehan Ahmad](https://github.com/RehanAhmadDev)
