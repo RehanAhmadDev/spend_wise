@@ -1,30 +1,18 @@
-// This is a basic Flutter widget test.
-//
-// To perform an interaction with a widget in your test, use the WidgetTester
-// utility in the flutter_test package. For example, you can send tap and scroll
-// gestures. You can also use WidgetTester to find child widgets in the widget
-// tree, read text, and verify that the values of widget properties are correct.
-
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-
-import 'package:spend_wise/main.dart';
+import 'package:spend_wise/models/transaction.dart';
 
 void main() {
-  testWidgets('Counter increments smoke test', (WidgetTester tester) async {
-    // Build our app and trigger a frame.
-    await tester.pumpWidget(const MyApp());
-
-    // Verify that our counter starts at 0.
-    expect(find.text('0'), findsOneWidget);
-    expect(find.text('1'), findsNothing);
-
-    // Tap the '+' icon and trigger a frame.
-    await tester.tap(find.byIcon(Icons.add));
-    await tester.pump();
-
-    // Verify that our counter has incremented.
-    expect(find.text('0'), findsNothing);
-    expect(find.text('1'), findsOneWidget);
-  });
+  for (final type in ['Income', 'Expense']) {
+    test('$type keeps its amount and category across a database round trip', () {
+      final row = <String, dynamic>{
+        'id': 7,
+        'title': 'Order 42',
+        'amount': 125.75,
+        'date': '2026-03-01',
+        'category': 'Supplies',
+        'type': type,
+      };
+      expect(AppTransaction.fromMap(row).toMap(), equals(row));
+    });
+  }
 }
